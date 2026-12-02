@@ -492,6 +492,24 @@ class PesananTest extends TestCase
         $this->assertSame(Pesanan::STATUS_MENUNGGU, $menunggu->fresh()->status);
     }
 
+    public function test_pbi_018_pemesan_dan_pihak_ketiga_tidak_bisa_menerima_atau_menolak(): void
+    {
+        $menunggu = Pesanan::factory()->create(['status' => Pesanan::STATUS_MENUNGGU]);
+        $orangLain = User::factory()->create();
+
+        foreach ([$menunggu->pelanggan, $orangLain] as $bukanPenyedia) {
+            $this->actingAs($bukanPenyedia)
+                ->post(route('pesanan.terima', $menunggu))
+                ->assertForbidden();
+
+            $this->actingAs($bukanPenyedia)
+                ->post(route('pesanan.tolak', $menunggu), ['alasan' => 'Alasan yang cukup panjang.'])
+                ->assertForbidden();
+        }
+
+        $this->assertSame(Pesanan::STATUS_MENUNGGU, $menunggu->fresh()->status);
+    }
+
     public function test_pihak_ketiga_tidak_bisa_menolak_walaupun_alasan_tidak_valid(): void
     {
         $menunggu = Pesanan::factory()->create(['status' => Pesanan::STATUS_MENUNGGU]);
