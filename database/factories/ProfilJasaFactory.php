@@ -21,6 +21,7 @@ class ProfilJasaFactory extends Factory
             'deskripsi' => fake()->sentence(),
             'aktif' => true,
             'tersedia' => true,
+            'ditahan_pesanan' => false,
         ];
     }
 
@@ -32,5 +33,13 @@ class ProfilJasaFactory extends Factory
     public function tidakTersedia(): static
     {
         return $this->state(fn () => ['tersedia' => false]);
+    }
+
+    public function ditahanPesanan(): static
+    {
+        return $this->state(fn () => [
+            'tersedia' => false,
+            'ditahan_pesanan' => true,
+        ]);
     }
 }

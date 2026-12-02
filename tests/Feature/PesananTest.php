@@ -304,6 +304,7 @@ class PesananTest extends TestCase
 
         $this->assertSame(Pesanan::STATUS_DIPROSES, $pesanan->fresh()->status);
         $this->assertFalse($pesanan->penyedia->fresh()->profilJasa->tersedia);
+        $this->assertTrue($pesanan->penyedia->fresh()->profilJasa->ditahan_pesanan);
         $this->assertNotNull($pesanan->fresh()->direspon_pada);
         $this->assertDatabaseHas('notifications', [
             'notifiable_id' => $pesanan->pelanggan_id,
@@ -311,25 +312,28 @@ class PesananTest extends TestCase
         ]);
     }
 
-    public function test_selesai_mengembalikan_ketersediaan_otomatis(): void
+    public function test_pbi_019_ketersediaan_pulih_jika_ditahan_pesanan(): void
     {
         $pesanan = Pesanan::factory()->diproses()->create();
-        ProfilJasa::factory()->create(['user_id' => $pesanan->penyedia_id, 'tersedia' => false]);
+        ProfilJasa::factory()->ditahanPesanan()->create([
+            'user_id' => $pesanan->penyedia_id,
+        ]);
 
         $this->actingAs($pesanan->penyedia)
             ->post(route('pesanan.selesaikan', $pesanan), ['catatan_penyelesaian' => 'done'])
             ->assertRedirect(route('dashboard.permintaan.riwayat'));
 
+        $profil = $pesanan->penyedia->fresh()->profilJasa;
         $this->assertSame(Pesanan::STATUS_SELESAI, $pesanan->fresh()->status);
-        $this->assertTrue($pesanan->penyedia->fresh()->profilJasa->tersedia);
+        $this->assertTrue($profil->tersedia);
+        $this->assertFalse($profil->ditahan_pesanan);
     }
 
-    public function test_selesai_tidak_mengembalikan_ketersediaan_jika_profil_nonaktif(): void
+    public function test_pbi_019_ketersediaan_tidak_pulih_jika_profil_nonaktif(): void
     {
         $pesanan = Pesanan::factory()->diproses()->create();
-        ProfilJasa::factory()->nonaktif()->create([
+        ProfilJasa::factory()->nonaktif()->ditahanPesanan()->create([
             'user_id' => $pesanan->penyedia_id,
-            'tersedia' => false,
         ]);
 
         $this->actingAs($pesanan->penyedia)
@@ -338,6 +342,52 @@ class PesananTest extends TestCase
 
         $this->assertSame(Pesanan::STATUS_SELESAI, $pesanan->fresh()->status);
         $this->assertFalse($pesanan->penyedia->fresh()->profilJasa->tersedia);
+    }
+
+    public function test_pbi_019_ketersediaan_tidak_pulih_jika_dimatikan_manual(): void
+    {
+        $pesanan = Pesanan::factory()->diproses()->create();
+        $penyedia = $pesanan->penyedia;
+
+        ProfilJasa::factory()->create([
+            'user_id' => $penyedia->id,
+            'tersedia' => true,
+        ]);
+
+        $this->actingAs($penyedia)
+            ->put(route('dashboard.profile.update'), [
+                'name' => $penyedia->name,
+                'email' => $penyedia->email,
+                'domisili' => 'Sokaraja',
+                'jasa_aktif' => 1,
+                'nama_profil' => 'Jasa Manual',
+                'tarif' => 30000,
+                'kategori' => ['temani'],
+                'tersedia' => 0,
+            ])
+            ->assertRedirect(route('dashboard.profile'));
+
+        $profil = $penyedia->fresh()->profilJasa;
+        $this->assertFalse($profil->tersedia);
+        $this->assertFalse($profil->ditahan_pesanan);
+
+        $this->actingAs($penyedia)
+            ->post(route('pesanan.selesaikan', $pesanan), ['catatan_penyelesaian' => 'done'])
+            ->assertRedirect(route('dashboard.permintaan.riwayat'));
+
+        $this->assertSame(Pesanan::STATUS_SELESAI, $pesanan->fresh()->status);
+        $this->assertFalse($penyedia->fresh()->profilJasa->tersedia);
+    }
+
+    public function test_pbi_019_pihak_ketiga_tidak_bisa_menyelesaikan_pesanan(): void
+    {
+        $pesanan = Pesanan::factory()->diproses()->create();
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('pesanan.selesaikan', $pesanan))
+            ->assertForbidden();
+
+        $this->assertSame(Pesanan::STATUS_DIPROSES, $pesanan->fresh()->status);
     }
 
     public function test_pelanggan_bisa_batalkan_hanya_saat_menunggu(): void

@@ -22,6 +22,7 @@ class ProfilJasa extends Model
         'deskripsi',
         'aktif',
         'tersedia',
+        'ditahan_pesanan',
     ];
 
     protected function casts(): array
@@ -31,6 +32,7 @@ class ProfilJasa extends Model
             'kategori' => 'array',
             'aktif' => 'boolean',
             'tersedia' => 'boolean',
+            'ditahan_pesanan' => 'boolean',
         ];
     }
 
