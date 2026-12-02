@@ -115,6 +115,25 @@ class PesananTest extends TestCase
             ->assertSee('Servis AC');
     }
 
+    public function test_pbi_017_detail_pesanan_hanya_untuk_pihak_terkait(): void
+    {
+        $pesanan = Pesanan::factory()->selesai()->create(['judul' => 'Pesanan Privat']);
+
+        $this->actingAs($pesanan->pelanggan)
+            ->get(route('pesanan.show', $pesanan))
+            ->assertOk()
+            ->assertSee('Pesanan Privat');
+
+        $this->actingAs($pesanan->penyedia)
+            ->get(route('pesanan.show', $pesanan))
+            ->assertOk()
+            ->assertSee('Pesanan Privat');
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('pesanan.show', $pesanan))
+            ->assertForbidden();
+    }
+
     public function test_user_dengan_jasa_aktif_tidak_bisa_memesan_jasa_orang_lain(): void
     {
         $pemesan = User::factory()->create();
