@@ -20,6 +20,44 @@
             <p class="muted mt-2">Perbarui informasi profil, email, domisili, atau password Anda.</p>
         </div>
 
+        <section class="card mb-6 space-y-4">
+            <div>
+                <h2 class="text-lg font-bold">Foto profil</h2>
+                <p class="mt-1 text-sm text-slate-500">Unggah foto JPG, PNG, atau WEBP. Ukuran maksimal 2 MB.</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4">
+                @if ($user->profile_photo_path)
+                    <img class="size-20 rounded-full object-cover" src="{{ asset('storage/'.$user->profile_photo_path) }}" alt="Foto profil {{ $user->name }}">
+                @else
+                    <span class="flex size-20 items-center justify-center rounded-full bg-askarsa text-2xl font-bold text-white" aria-label="Inisial {{ $user->name }}">
+                        {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($user->name, 0, 1)) }}
+                    </span>
+                @endif
+
+                <div class="flex flex-wrap items-end gap-3">
+                    <form method="post" action="{{ route('dashboard.profile.photo.update') }}" enctype="multipart/form-data" class="flex flex-wrap items-end gap-3">
+                        @csrf
+                        <div>
+                            <label class="field-label" for="profile_photo">{{ $user->profile_photo_path ? 'Pilih foto pengganti' : 'Pilih foto' }}</label>
+                            <input class="block max-w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-askarsa-mint file:px-3 file:py-2 file:text-sm file:font-semibold file:text-askarsa" id="profile_photo" name="profile_photo" type="file" accept="image/jpeg,image/png,image/webp" required>
+                        </div>
+                        <button class="btn-primary" type="submit">{{ $user->profile_photo_path ? 'Ganti foto' : 'Tambah foto' }}</button>
+                    </form>
+
+                    @if ($user->profile_photo_path)
+                        <form method="post" action="{{ route('dashboard.profile.photo.destroy') }}">
+                            @csrf
+                            @method('DELETE')
+                            <button class="btn-secondary text-red-700" type="submit">Hapus foto</button>
+                        </form>
+                    @endif
+                </div>
+            </div>
+
+            @error('profile_photo')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
+        </section>
+
         <form class="space-y-6" id="profile-form" method="post" action="{{ route('dashboard.profile.update') }}">
             @csrf
             @method('PUT')

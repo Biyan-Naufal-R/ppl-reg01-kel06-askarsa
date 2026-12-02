@@ -32,9 +32,13 @@
                         aria-expanded="false"
                         aria-label="Menu akun {{ auth()->user()->name }}"
                     >
-                        <span class="flex size-9 items-center justify-center rounded-full bg-askarsa text-sm font-bold text-white">
-                            {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(auth()->user()->name, 0, 1)) }}
-                        </span>
+                        @if(auth()->user()->profile_photo_path)
+                            <img class="size-9 rounded-full object-cover" src="{{ asset('storage/'.auth()->user()->profile_photo_path) }}" alt="">
+                        @else
+                            <span class="flex size-9 items-center justify-center rounded-full bg-askarsa text-sm font-bold text-white">
+                                {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(auth()->user()->name, 0, 1)) }}
+                            </span>
+                        @endif
                         <span class="hidden max-w-36 truncate md:inline">{{ auth()->user()->name }}</span>
                         @if($notifikasiBelumDibaca->isNotEmpty())
                             <span class="size-2 rounded-full bg-red-500" title="{{ $notifikasiBelumDibaca->count() }} notifikasi belum dibaca" aria-label="{{ $notifikasiBelumDibaca->count() }} notifikasi belum dibaca"></span>

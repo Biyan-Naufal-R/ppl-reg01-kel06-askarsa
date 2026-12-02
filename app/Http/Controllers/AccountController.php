@@ -4,8 +4,11 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use RuntimeException;
 
 class AccountController extends Controller
 {
@@ -82,5 +85,52 @@ class AccountController extends Controller
 
         return redirect()->route('dashboard.profile')
             ->with('status', 'Profil berhasil diperbarui.');
+    }
+
+    public function updateProfilePhoto(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'profile_photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
+
+        $user = $request->user();
+        $previousPhotoPath = $user->profile_photo_path;
+        $photoPath = $validated['profile_photo']->store('profile-photos', 'public');
+
+        if ($photoPath === false) {
+            throw new RuntimeException('Foto profil gagal disimpan.');
+        }
+
+        $user->profile_photo_path = $photoPath;
+        $user->save();
+
+        if ($previousPhotoPath && ! Storage::disk('public')->delete($previousPhotoPath)) {
+            Log::warning('Foto profil lama gagal dihapus setelah foto baru disimpan.', [
+                'user_id' => $user->id,
+                'path' => $previousPhotoPath,
+            ]);
+        }
+
+        return redirect()->route('dashboard.edit-profile')
+            ->with('status', 'Foto profil berhasil diperbarui.');
+    }
+
+    public function destroyProfilePhoto(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $photoPath = $user->profile_photo_path;
+
+        if ($photoPath && Storage::disk('public')->exists($photoPath)
+            && ! Storage::disk('public')->delete($photoPath)) {
+            return back()->withErrors([
+                'profile_photo' => 'Foto profil gagal dihapus. Silakan coba lagi.',
+            ]);
+        }
+
+        $user->profile_photo_path = null;
+        $user->save();
+
+        return redirect()->route('dashboard.edit-profile')
+            ->with('status', 'Foto profil berhasil dihapus.');
     }
 }

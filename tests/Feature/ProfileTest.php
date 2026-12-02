@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\ProfilJasa;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProfileTest extends TestCase
@@ -509,5 +511,70 @@ class ProfileTest extends TestCase
             $katalog->assertSee($warna[$nilai], false);
             $detail->assertSee($warna[$nilai], false);
         }
+    }
+
+    public function test_user_can_add_replace_and_delete_profile_photo(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+        $imageContent = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0l8AAAAASUVORK5CYII=',
+            true
+        );
+        $this->assertIsString($imageContent);
+        $this->actingAs($user);
+
+        $this->post(route('dashboard.profile.photo.update'), [
+            'profile_photo' => UploadedFile::fake()->createWithContent('foto-awal.png', $imageContent),
+        ])->assertRedirect(route('dashboard.edit-profile'));
+
+        $firstPhotoPath = $user->fresh()->profile_photo_path;
+        $this->assertNotNull($firstPhotoPath);
+        Storage::disk('public')->assertExists($firstPhotoPath);
+
+        $this->get(route('dashboard.edit-profile'))
+            ->assertOk()
+            ->assertSee('Ganti foto')
+            ->assertSee($firstPhotoPath)
+            ->assertSee('src="'.asset('storage/'.$firstPhotoPath).'"', false);
+        $this->get(route('dashboard.profile'))
+            ->assertOk()
+            ->assertSee('alt="Foto profil '.$user->name.'"', false);
+
+        $this->post(route('dashboard.profile.photo.update'), [
+            'profile_photo' => UploadedFile::fake()->createWithContent('foto-baru.png', $imageContent),
+        ])->assertRedirect(route('dashboard.edit-profile'));
+
+        $secondPhotoPath = $user->fresh()->profile_photo_path;
+        $this->assertNotSame($firstPhotoPath, $secondPhotoPath);
+        Storage::disk('public')->assertMissing($firstPhotoPath);
+        Storage::disk('public')->assertExists($secondPhotoPath);
+
+        $this->delete(route('dashboard.profile.photo.destroy'))
+            ->assertRedirect(route('dashboard.edit-profile'));
+
+        $this->assertNull($user->fresh()->profile_photo_path);
+        Storage::disk('public')->assertMissing($secondPhotoPath);
+        $this->get(route('dashboard.edit-profile'))
+            ->assertOk()
+            ->assertSee('Tambah foto')
+            ->assertDontSee('Hapus foto');
+    }
+
+    public function test_profile_photo_upload_rejects_non_image_files(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->from(route('dashboard.edit-profile'))
+            ->post(route('dashboard.profile.photo.update'), [
+                'profile_photo' => UploadedFile::fake()->create('dokumen.txt', 10, 'text/plain'),
+            ])
+            ->assertRedirect(route('dashboard.edit-profile'))
+            ->assertSessionHasErrors('profile_photo');
+
+        $this->assertNull($user->fresh()->profile_photo_path);
+        $this->assertSame([], Storage::disk('public')->allFiles('profile-photos'));
     }
 }

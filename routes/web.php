@@ -52,6 +52,8 @@ Route::middleware('auth')->prefix('aktivitas')->name('dashboard.')->group(functi
     Route::get('/laporan', [LaporanController::class, 'index'])->name('reports');
     Route::get('/edit-profile', [AccountController::class, 'edit'])->name('edit-profile');
     Route::put('/edit-profile', [AccountController::class, 'update'])->name('profile.update');
+    Route::post('/edit-profile/foto-profil', [AccountController::class, 'updateProfilePhoto'])->name('profile.photo.update');
+    Route::delete('/edit-profile/foto-profil', [AccountController::class, 'destroyProfilePhoto'])->name('profile.photo.destroy');
     Route::get('/service-form', fn () => redirect()->route('dashboard.edit-profile'))->name('service-form');
 
     Route::get('/pesanan-jasa', [PesananController::class, 'pesananProses'])->name('pesanan.proses');

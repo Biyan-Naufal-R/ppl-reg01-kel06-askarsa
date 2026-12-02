@@ -16,6 +16,7 @@ cp .env.example .env
 php artisan key:generate
 # Atur DB_* pada .env
 php artisan migrate
+php artisan storage:link
 npm run build
 php artisan serve
 ```

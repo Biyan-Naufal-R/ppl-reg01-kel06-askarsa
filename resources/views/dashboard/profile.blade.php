@@ -18,9 +18,13 @@
 
         <div class="card mt-6">
             <div class="flex items-center gap-4 border-b border-slate-100 pb-5">
+            @if ($user->profile_photo_path)
+                <img class="size-14 rounded-full object-cover" src="{{ asset('storage/'.$user->profile_photo_path) }}" alt="Foto profil {{ $user->name }}">
+            @else
                 <span class="flex size-14 items-center justify-center rounded-full bg-askarsa text-xl font-bold text-white">
                     {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($user->name, 0, 1)) }}
                 </span>
+            @endif
                 <div>
                     <h2 class="text-xl font-bold">{{ $user->name }}</h2>
                     <p class="text-sm text-slate-500">Anggota ASKARSA sejak {{ $user->created_at->format('d M Y') }}</p>
