@@ -34,6 +34,7 @@ class AccountController extends Controller
         }
 
         $jasaAktif = $request->boolean('jasa_aktif');
+        $tersedia = $request->boolean('tersedia', true);
 
         if ($jasaAktif) {
             $rules = array_merge($rules, [
@@ -71,7 +72,10 @@ class AccountController extends Controller
                     'kategori' => $validated['kategori'],
                     'deskripsi' => $validated['deskripsi'] ?? null,
                     'aktif' => true,
-                    'tersedia' => $request->boolean('tersedia', true),
+                    'tersedia' => $tersedia,
+                    // Pilihan di form edit profil selalu dianggap pengaturan
+                    // manual, sehingga tidak boleh dipulihkan oleh pesanan.
+                    'ditahan_pesanan' => false,
                 ]
             );
         } elseif ($user->profilJasa) {

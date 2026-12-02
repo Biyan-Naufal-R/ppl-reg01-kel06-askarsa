@@ -73,13 +73,12 @@ class Pesanan extends Model
         });
     }
 
-    /** Pesanan yang sudah berakhir (selesai, ditolak, atau dibatalkan). */
+    /** Pesanan yang masuk riwayat: hanya selesai dan ditolak. */
     public function scopeRiwayat(Builder $query): Builder
     {
         return $query->whereIn('status', [
             self::STATUS_SELESAI,
             self::STATUS_DITOLAK,
-            self::STATUS_DIBATALKAN,
         ]);
     }
 

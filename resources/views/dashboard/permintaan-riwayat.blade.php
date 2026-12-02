@@ -4,7 +4,7 @@
 <section class="container-app py-8">
     <p class="text-xs text-slate-400">Beranda / Kelola Aktivitas / Permintaan Jasa Masuk</p>
     <h1 class="mt-2 text-3xl font-black text-askarsa-ink">Permintaan Jasa Masuk</h1>
-    <p class="mt-1 text-sm text-slate-500">Lihat kembali permintaan bantuan yang sudah selesai, ditolak, atau dibatalkan.</p>
+    <p class="mt-1 text-sm text-slate-500">Lihat kembali permintaan bantuan yang sudah selesai atau ditolak.</p>
 
     <div class="mt-6 border-b border-slate-200 text-sm font-semibold">
         <a href="{{ route('dashboard.permintaan.proses') }}" class="inline-block px-1 pb-3 text-slate-400 hover:text-askarsa-ink">Dalam Proses</a>
@@ -17,11 +17,7 @@
                 $inisial = collect(preg_split('/\s+/', trim($item->pelanggan->name ?? 'P')))->map(fn($k)=>\Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($k,0,1)))->take(2)->implode('');
                 $selesai = $item->status === \App\Models\Pesanan::STATUS_SELESAI;
                 $badge = $selesai ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700';
-                $label = match($item->status) {
-                    \App\Models\Pesanan::STATUS_SELESAI => 'Selesai',
-                    \App\Models\Pesanan::STATUS_DITOLAK => 'Ditolak',
-                    default => 'Dibatalkan',
-                };
+                $label = $selesai ? 'Selesai' : 'Ditolak';
             @endphp
             <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">

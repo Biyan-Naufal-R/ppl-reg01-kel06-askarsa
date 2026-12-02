@@ -221,7 +221,12 @@ class PesananController extends Controller
                 'status' => Pesanan::STATUS_DIPROSES,
                 'direspon_pada' => now(),
             ]);
-            $profil->update(['tersedia' => false]);
+            // Tandai bahwa ketidaktersediaan berasal dari pesanan ini, bukan
+            // pilihan manual penyedia di halaman edit profil.
+            $profil->update([
+                'tersedia' => false,
+                'ditahan_pesanan' => true,
+            ]);
 
             $terkunci->pelanggan->notify(new PesananDirespon($terkunci, Pesanan::STATUS_DIPROSES));
         });
@@ -308,10 +313,14 @@ class PesananController extends Controller
                 ->exists();
             if (! $masihAdaProses) {
                 // Kunci profil sebelum menulis ulang status ketersediaannya.
-                // Profil yang dinonaktifkan tidak boleh otomatis tersedia lagi.
+                // Hanya pulihkan jika profil aktif dan ketidaktersediaannya
+                // memang disebabkan oleh pesanan, bukan pilihan manual.
                 $profil = $request->user()->profilJasa()->lockForUpdate()->first();
-                if ($profil && $profil->aktif) {
-                    $profil->update(['tersedia' => true]);
+                if ($profil && $profil->aktif && ! $profil->tersedia && $profil->ditahan_pesanan) {
+                    $profil->update([
+                        'tersedia' => true,
+                        'ditahan_pesanan' => false,
+                    ]);
                 }
             }
         });
