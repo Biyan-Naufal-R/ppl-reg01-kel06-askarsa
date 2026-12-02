@@ -403,6 +403,70 @@ class PesananTest extends TestCase
         $this->assertFalse($penyedia->fresh()->profilJasa->tersedia);
     }
 
+    public function test_pbi_019_simpan_profil_tanpa_ubah_ketersediaan_tetap_ditahan_pesanan(): void
+    {
+        $pesanan = Pesanan::factory()->diproses()->create();
+        $penyedia = $pesanan->penyedia;
+
+        ProfilJasa::factory()->ditahanPesanan()->create([
+            'user_id' => $penyedia->id,
+            'nama_profil' => 'Jasa Sedang Diproses',
+        ]);
+
+        $this->actingAs($penyedia)
+            ->put(route('dashboard.profile.update'), [
+                'name' => $penyedia->name,
+                'email' => $penyedia->email,
+                'domisili' => 'Sokaraja',
+                'jasa_aktif' => 1,
+                'nama_profil' => 'Jasa Sedang Diproses',
+                'tarif' => 30000,
+                'kategori' => ['temani'],
+                'tersedia' => 0,
+            ])
+            ->assertRedirect(route('dashboard.profile'));
+
+        $profil = $penyedia->fresh()->profilJasa;
+        $this->assertFalse($profil->tersedia);
+        $this->assertTrue($profil->ditahan_pesanan);
+
+        $this->actingAs($penyedia)
+            ->post(route('pesanan.selesaikan', $pesanan), ['catatan_penyelesaian' => 'done'])
+            ->assertRedirect(route('dashboard.permintaan.riwayat'));
+
+        $profil = $penyedia->fresh()->profilJasa;
+        $this->assertSame(Pesanan::STATUS_SELESAI, $pesanan->fresh()->status);
+        $this->assertTrue($profil->tersedia);
+        $this->assertFalse($profil->ditahan_pesanan);
+    }
+
+    public function test_pbi_019_mengubah_ketersediaan_saat_ditahan_pesanan_dianggap_pengaturan_manual(): void
+    {
+        $pesanan = Pesanan::factory()->diproses()->create();
+        $penyedia = $pesanan->penyedia;
+
+        ProfilJasa::factory()->ditahanPesanan()->create([
+            'user_id' => $penyedia->id,
+        ]);
+
+        $this->actingAs($penyedia)
+            ->put(route('dashboard.profile.update'), [
+                'name' => $penyedia->name,
+                'email' => $penyedia->email,
+                'domisili' => 'Sokaraja',
+                'jasa_aktif' => 1,
+                'nama_profil' => 'Jasa Tersedia Manual',
+                'tarif' => 30000,
+                'kategori' => ['temani'],
+                'tersedia' => 1,
+            ])
+            ->assertRedirect(route('dashboard.profile'));
+
+        $profil = $penyedia->fresh()->profilJasa;
+        $this->assertTrue($profil->tersedia);
+        $this->assertFalse($profil->ditahan_pesanan);
+    }
+
     public function test_pbi_019_pihak_ketiga_tidak_bisa_menyelesaikan_pesanan(): void
     {
         $pesanan = Pesanan::factory()->diproses()->create();

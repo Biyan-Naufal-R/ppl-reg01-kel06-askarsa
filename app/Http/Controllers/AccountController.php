@@ -67,6 +67,20 @@ class AccountController extends Controller
         $user->save();
 
         if ($jasaAktif) {
+            // Query langsung agar relasi tidak ter-cache sebagai null ketika
+            // profil baru saja dibuat pada request lain dengan instance user
+            // yang sama.
+            $profilSebelumnya = $user->profilJasa()->first();
+
+            // Jika profil sedang ditahan karena ada pesanan diproses dan
+            // penyedia menyimpan form tanpa mengubah ketersediaan (tetap
+            // "tidak tersedia"), pertahankan penanda agar ketersediaan bisa
+            // pulih otomatis saat pesanan selesai.
+            $ditahanPesanan = $profilSebelumnya
+                && $profilSebelumnya->aktif
+                && $profilSebelumnya->ditahan_pesanan
+                && ! $tersedia;
+
             $user->profilJasa()->updateOrCreate(
                 ['user_id' => $user->id],
                 [
@@ -76,9 +90,7 @@ class AccountController extends Controller
                     'deskripsi' => $validated['deskripsi'] ?? null,
                     'aktif' => true,
                     'tersedia' => $tersedia,
-                    // Pilihan di form edit profil selalu dianggap pengaturan
-                    // manual, sehingga tidak boleh dipulihkan oleh pesanan.
-                    'ditahan_pesanan' => false,
+                    'ditahan_pesanan' => $ditahanPesanan,
                 ]
             );
         } elseif ($user->profilJasa) {
