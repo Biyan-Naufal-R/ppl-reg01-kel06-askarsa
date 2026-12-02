@@ -39,12 +39,13 @@ class PesananTest extends TestCase
             ->assertRedirect(route('dashboard.pesanan.riwayat'));
     }
 
-    public function test_pesanan_jasa_riwayat_hanya_menampilkan_pesanan_berakhir_milik_pemesan(): void
+    public function test_pbi_020_riwayat_pemesan_hanya_selesai_dan_ditolak(): void
     {
         $user = User::factory()->create();
 
         Pesanan::factory()->selesai()->create(['pelanggan_id' => $user->id, 'judul' => 'Servis AC']);
-        Pesanan::factory()->dibatalkan()->create(['pelanggan_id' => $user->id, 'judul' => 'Cat Dinding']);
+        Pesanan::factory()->ditolak()->create(['pelanggan_id' => $user->id, 'judul' => 'Cat Dinding']);
+        Pesanan::factory()->dibatalkan()->create(['pelanggan_id' => $user->id, 'judul' => 'Pesanan Batal']);
         Pesanan::factory()->diproses()->create(['pelanggan_id' => $user->id, 'judul' => 'Masih Jalan']);
         Pesanan::factory()->selesai()->create(['penyedia_id' => $user->id, 'judul' => 'Sebagai Penyedia']);
         Pesanan::factory()->selesai()->create(['judul' => 'Milik Orang Lain']);
@@ -54,9 +55,32 @@ class PesananTest extends TestCase
             ->assertOk()
             ->assertSee('Servis AC')
             ->assertSee('Cat Dinding')
+            ->assertSee('Ditolak')
+            ->assertDontSee('Pesanan Batal')
             ->assertDontSee('Masih Jalan')
             ->assertDontSee('Sebagai Penyedia')
             ->assertDontSee('Milik Orang Lain');
+    }
+
+    public function test_pbi_020_riwayat_penyedia_hanya_selesai_dan_ditolak(): void
+    {
+        $penyedia = User::factory()->create();
+
+        Pesanan::factory()->selesai()->create(['penyedia_id' => $penyedia->id, 'judul' => 'Selesai Penyedia']);
+        Pesanan::factory()->ditolak()->create(['penyedia_id' => $penyedia->id, 'judul' => 'Ditolak Penyedia']);
+        Pesanan::factory()->dibatalkan()->create(['penyedia_id' => $penyedia->id, 'judul' => 'Batal Penyedia']);
+        Pesanan::factory()->diproses()->create(['penyedia_id' => $penyedia->id, 'judul' => 'Proses Penyedia']);
+        Pesanan::factory()->selesai()->create(['judul' => 'Milik Penyedia Lain']);
+
+        $this->actingAs($penyedia)
+            ->get(route('dashboard.permintaan.riwayat'))
+            ->assertOk()
+            ->assertSee('Selesai Penyedia')
+            ->assertSee('Ditolak Penyedia')
+            ->assertSee('Ditolak')
+            ->assertDontSee('Batal Penyedia')
+            ->assertDontSee('Proses Penyedia')
+            ->assertDontSee('Milik Penyedia Lain');
     }
 
     public function test_penyedia_bisa_menyelesaikan_pesanan_diproses(): void
