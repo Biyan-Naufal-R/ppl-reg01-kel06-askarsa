@@ -69,6 +69,7 @@
                         <div class="p-2 text-sm">
                             <a class="block rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('dashboard.profile') }}">Profil saya</a>
                             <a class="block rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('dashboard.edit-profile') }}">Edit profil / akun</a>
+                            <a class="block rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('dashboard.reports') }}">Laporan saya</a>
                             <form method="post" action="{{ route('logout') }}">
                                 @csrf
                                 <button class="w-full rounded-lg px-3 py-2 text-left text-red-700 hover:bg-red-50">Logout</button>
@@ -93,6 +94,7 @@
         @auth
             <a class="block" href="{{ route('dashboard.profile') }}">Profil saya</a>
             <a class="block" href="{{ route('dashboard.edit-profile') }}">Edit profil / akun</a>
+            <a class="block" href="{{ route('dashboard.reports') }}">Laporan saya</a>
             <form method="post" action="{{ route('logout') }}">
                 @csrf
                 <button class="text-red-700">Logout</button>
