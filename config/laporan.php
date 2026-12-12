@@ -13,5 +13,7 @@ return [
     ],
     'status' => [
         'menunggu' => 'Menunggu Pemeriksaan',
+        'sedang_ditinjau' => 'Sedang Ditinjau',
+        'selesai' => 'Selesai',
     ],
 ];

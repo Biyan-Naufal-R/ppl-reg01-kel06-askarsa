@@ -40,6 +40,7 @@
 
             @guest
                 <a href="{{ route('login') }}" class="btn-primary mt-6 w-full">Pesan Jasa</a>
+                <a href="{{ route('login') }}" class="btn-secondary mt-3 w-full">Laporkan Profil</a>
             @else
                 @if ($penyedia && (int) $penyedia->id === (int) auth()->id())
                     <p class="mt-6 rounded-lg bg-askarsa-mint p-3 text-sm text-askarsa-ink">Ini jasa milik Anda sendiri.</p>
@@ -59,9 +60,7 @@
                     <a href="{{ route('pesanan.create', $service['slug']) }}" class="btn-primary mt-4 w-full">Pesan Jasa</a>
                 @endif
 
-                @if ($penyedia?->profilJasa && (int) $penyedia->profilJasa->user_id === (int) auth()->id())
-                    <button class="btn-secondary mt-3 w-full cursor-not-allowed opacity-60" type="button" disabled>Laporkan Profil</button>
-                @elseif ($penyedia?->profilJasa)
+                @if ($penyedia?->profilJasa && (int) $penyedia->profilJasa->user_id !== (int) auth()->id())
                     <a href="{{ route('laporan.create.profil-jasa', $penyedia->profilJasa) }}" class="btn-secondary mt-3 w-full">Laporkan Profil</a>
                 @endif
             @endguest

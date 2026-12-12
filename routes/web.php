@@ -39,7 +39,8 @@ Route::middleware('auth')->group(function(){
 Route::middleware('auth')->prefix('laporan')->name('laporan.')->group(function(){
     Route::get('/profil-jasa/{profilJasa}',[LaporanController::class,'createProfilJasa'])->name('create.profil-jasa');
     Route::get('/lowongan/{lowongan}',[LaporanController::class,'createLowongan'])->name('create.lowongan');
-    Route::post('/',[LaporanController::class,'store'])->name('store');
+    Route::post('/',[LaporanController::class,'store'])->middleware('throttle:5,1')->name('store');
+    Route::get('/{laporan}',[LaporanController::class,'show'])->name('show');
     Route::get('/{laporan}/bukti',[LaporanController::class,'unduhBukti'])->name('bukti');
 });
 Route::get('/login',fn()=>app(PageController::class)->auth('login'))->name('login');

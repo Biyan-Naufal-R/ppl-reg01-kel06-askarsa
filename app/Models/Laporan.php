@@ -14,6 +14,7 @@ class Laporan extends Model
     use HasFactory;
 
     public const STATUS_MENUNGGU = 'menunggu';
+    public const STATUS_SEDANG_DITINJAU = 'sedang_ditinjau';
     public const STATUS_SELESAI = 'selesai';
 
     protected $fillable = [

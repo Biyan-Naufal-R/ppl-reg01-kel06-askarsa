@@ -7,9 +7,16 @@ use App\Models\User;
 
 class LaporanPolicy
 {
-    /** Bukti laporan hanya boleh dibuka oleh pelapor yang mengirimnya. */
+    /** Laporan hanya boleh dilihat pelapor (atau admin bila ada). */
+    public function view(User $user, Laporan $laporan): bool
+    {
+        return (int) $laporan->pelapor_id === (int) $user->id
+            || (string) ($user->role ?? '') === 'admin';
+    }
+
+    /** Bukti laporan mengikuti hak akses detail laporan. */
     public function unduh(User $user, Laporan $laporan): bool
     {
-        return (int) $laporan->pelapor_id === (int) $user->id;
+        return $this->view($user, $laporan);
     }
 }
