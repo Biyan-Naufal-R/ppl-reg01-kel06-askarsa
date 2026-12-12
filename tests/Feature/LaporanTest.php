@@ -223,4 +223,31 @@ class LaporanTest extends TestCase
             ->get(route('laporan.bukti', $laporan))
             ->assertForbidden();
     }
+
+    public function test_detail_laporan_hanya_bisa_dilihat_pelapor(): void
+    {
+        $pelapor = User::factory()->create();
+        $orangLain = User::factory()->create();
+        $profil = ProfilJasa::factory()->create(['nama_profil' => 'Jasa Rahasia']);
+
+        $laporan = Laporan::factory()->create([
+            'pelapor_id' => $pelapor->id,
+            'objek_type' => 'profil_jasa',
+            'objek_id' => $profil->id,
+            'kategori' => 'penipuan',
+            'penjelasan' => 'Penjelasan laporan rahasia.',
+            'status' => Laporan::STATUS_MENUNGGU,
+        ]);
+
+        $this->actingAs($pelapor)
+            ->get(route('laporan.show', $laporan))
+            ->assertOk()
+            ->assertSee('Jasa Rahasia')
+            ->assertSee('Penjelasan laporan rahasia.')
+            ->assertSee('Menunggu Pemeriksaan');
+
+        $this->actingAs($orangLain)
+            ->get(route('laporan.show', $laporan))
+            ->assertForbidden();
+    }
 }
