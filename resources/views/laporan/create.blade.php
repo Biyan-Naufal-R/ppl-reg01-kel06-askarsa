@@ -31,8 +31,10 @@
             <input class="field bg-slate-50 @error('bukti') !border-red-400 @enderror" type="file" id="bukti" name="bukti" accept=".jpg,.jpeg,.png,.pdf">
             <p class="mt-1 text-xs text-slate-500">JPG, PNG, atau PDF • maksimal 5 MB</p>
             @error('bukti')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+            @error('objek')<p class="mt-2 text-xs text-red-600">{{ $message }}</p>@enderror
+            @error('laporan')<p class="mt-2 text-xs text-red-600">{{ $message }}</p>@enderror
 
-            <div class="mt-5 rounded-lg bg-askarsa-mint p-4 text-sm text-askarsa-ink">Bukti disimpan di penyimpanan privat dan hanya dapat dibuka oleh Anda selaku pelapor.</div>
+            <div class="mt-5 rounded-lg bg-askarsa-mint p-4 text-sm text-askarsa-ink">Bukti disimpan di penyimpanan privat dan hanya dapat dibuka oleh Anda selaku pelapor (dan admin saat moderasi).</div>
 
             <div class="mt-5 flex flex-wrap gap-3">
                 <button type="submit" class="btn-primary">Kirim Laporan</button>
