@@ -9,9 +9,11 @@
     <div class="mt-6 space-y-4">
         @forelse ($laporan as $item)
             @php
-                $badge = $item->status === \App\Models\Laporan::STATUS_MENUNGGU
-                    ? 'bg-amber-100 text-amber-800'
-                    : 'bg-emerald-100 text-emerald-700';
+                $badge = match($item->status) {
+                    \App\Models\Laporan::STATUS_SELESAI => 'bg-emerald-100 text-emerald-700',
+                    \App\Models\Laporan::STATUS_SEDANG_DITINJAU => 'bg-blue-100 text-blue-700',
+                    default => 'bg-amber-100 text-amber-800',
+                };
             @endphp
             <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -24,13 +26,14 @@
                 </div>
                 <div class="mt-4 grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
                     <div><span class="text-slate-400">Tanggal Lapor</span><p class="font-medium text-askarsa-ink">{{ $item->created_at?->translatedFormat('d M Y') }}</p></div>
-                    <div><span class="text-slate-400">Penjelasan</span><p class="font-medium text-askarsa-ink">{{ $item->penjelasan }}</p></div>
+                    <div><span class="text-slate-400">Penjelasan</span><p class="font-medium text-askarsa-ink">{{ \Illuminate\Support\Str::limit($item->penjelasan, 120) }}</p></div>
                 </div>
-                @if ($item->bukti_path)
-                    <div class="mt-4 border-t border-slate-100 pt-4">
+                <div class="mt-4 flex flex-wrap gap-3 border-t border-slate-100 pt-4">
+                    <a href="{{ route('laporan.show', $item) }}" class="btn-outline !px-4 !py-2 !text-sm">Lihat Detail</a>
+                    @if ($item->bukti_path)
                         <a href="{{ route('laporan.bukti', $item) }}" class="btn-outline !px-4 !py-2 !text-sm">Lihat Bukti</a>
-                    </div>
-                @endif
+                    @endif
+                </div>
             </article>
         @empty
             <div class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">Belum ada laporan yang Anda kirim.</div>

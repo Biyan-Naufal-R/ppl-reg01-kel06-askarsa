@@ -101,10 +101,20 @@ class LaporanController extends Controller
         return view('dashboard.laporan-saya', compact('laporan'));
     }
 
+    /** Detail laporan milik pelapor. */
+    public function show(Laporan $laporan): View
+    {
+        $this->authorize('view', $laporan);
+
+        $laporan->load('objek');
+
+        return view('dashboard.laporan-detail', compact('laporan'));
+    }
+
     /** Unduh bukti: hanya pelapor yang boleh membuka berkasnya. */
     public function unduhBukti(Request $request, Laporan $laporan)
     {
-        $this->authorize('unduh', $laporan);
+        $this->authorize('view', $laporan);
 
         abort_unless($laporan->bukti_path, 404, 'Laporan ini tidak memiliki bukti.');
 
