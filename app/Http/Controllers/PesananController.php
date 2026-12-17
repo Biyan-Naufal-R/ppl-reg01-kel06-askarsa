@@ -217,6 +217,7 @@ class PesananController extends Controller
                 ]);
             }
 
+            $statusSebelumnya = (string) $terkunci->status;
             $terkunci->update([
                 'status' => Pesanan::STATUS_DIPROSES,
                 'direspon_pada' => now(),
@@ -228,7 +229,11 @@ class PesananController extends Controller
                 'ditahan_pesanan' => true,
             ]);
 
-            $terkunci->pelanggan->notify(new PesananDirespon($terkunci, Pesanan::STATUS_DIPROSES));
+            $terkunci->pelanggan->notify(new PesananDirespon(
+                $terkunci->fresh(),
+                Pesanan::STATUS_DIPROSES,
+                $statusSebelumnya,
+            ));
         });
 
         return back()->with('sukses', 'Pesanan diterima dan sedang diproses. Profil jasa Anda sementara tidak tersedia.');
@@ -248,6 +253,7 @@ class PesananController extends Controller
                 ]);
             }
 
+            $statusSebelumnya = (string) $terkunci->status;
             $terkunci->update([
                 'status' => Pesanan::STATUS_DITOLAK,
                 'alasan_penolakan' => $request->input('alasan'),
@@ -255,7 +261,11 @@ class PesananController extends Controller
                 'direspon_pada' => now(),
             ]);
 
-            $terkunci->pelanggan->notify(new PesananDirespon($terkunci, Pesanan::STATUS_DITOLAK));
+            $terkunci->pelanggan->notify(new PesananDirespon(
+                $terkunci->fresh(),
+                Pesanan::STATUS_DITOLAK,
+                $statusSebelumnya,
+            ));
         });
 
         return back()->with('sukses', 'Pesanan ditolak.');
@@ -275,10 +285,17 @@ class PesananController extends Controller
                 ]);
             }
 
+            $statusSebelumnya = (string) $terkunci->status;
             $terkunci->update([
                 'status' => Pesanan::STATUS_DIBATALKAN,
                 'catatan_penyelesaian' => 'Dibatalkan oleh pelanggan.',
             ]);
+
+            $terkunci->pelanggan->notify(new PesananDirespon(
+                $terkunci->fresh(),
+                Pesanan::STATUS_DIBATALKAN,
+                $statusSebelumnya,
+            ));
         });
 
         return back()->with('sukses', 'Pesanan dibatalkan.');
@@ -302,11 +319,18 @@ class PesananController extends Controller
                 ]);
             }
 
+            $statusSebelumnya = (string) $terkunci->status;
             $terkunci->update([
                 'status' => Pesanan::STATUS_SELESAI,
                 'catatan_penyelesaian' => $data['catatan_penyelesaian'] ?? null,
                 'selesai_pada' => now(),
             ]);
+
+            $terkunci->pelanggan->notify(new PesananDirespon(
+                $terkunci->fresh(),
+                Pesanan::STATUS_SELESAI,
+                $statusSebelumnya,
+            ));
 
             $masihAdaProses = Pesanan::where('penyedia_id', $request->user()->id)
                 ->where('status', Pesanan::STATUS_DIPROSES)

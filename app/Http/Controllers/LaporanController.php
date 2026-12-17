@@ -7,9 +7,12 @@ use App\Models\Laporan;
 use App\Models\Lowongan;
 use App\Models\ProfilJasa;
 use App\Models\User;
+use App\Notifications\LaporanStatusDiperbarui;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -109,6 +112,35 @@ class LaporanController extends Controller
         $laporan->load('objek');
 
         return view('dashboard.laporan-detail', compact('laporan'));
+    }
+
+    /** Perubahan status oleh admin: transaksi aman + notifikasi hanya saat transisi nyata. */
+    public function updateStatus(Request $request, Laporan $laporan): RedirectResponse
+    {
+        $this->authorize('updateStatus', $laporan);
+
+        $data = $request->validate([
+            'status' => ['required', 'string', Rule::in(array_keys(config('laporan.status', [])))],
+        ]);
+
+        DB::transaction(function () use ($laporan, $data): void {
+            $terkunci = Laporan::whereKey($laporan->id)->lockForUpdate()->firstOrFail();
+            $statusSebelumnya = (string) $terkunci->status;
+
+            if ($statusSebelumnya === $data['status']) {
+                return;
+            }
+
+            $terkunci->update(['status' => $data['status']]);
+
+            $terkunci->pelapor?->notify(new LaporanStatusDiperbarui(
+                $terkunci->fresh(),
+                $statusSebelumnya,
+                $data['status'],
+            ));
+        });
+
+        return back()->with('status', 'Status laporan berhasil diperbarui.');
     }
 
     /** Unduh bukti: hanya pelapor yang boleh membuka berkasnya. */

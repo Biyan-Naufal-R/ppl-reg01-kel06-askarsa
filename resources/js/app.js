@@ -39,9 +39,24 @@ document.addEventListener('click', e => {
   const isExpanded = accountToggle.getAttribute('aria-expanded') === 'true';
   accountMenu.classList.toggle('hidden', isExpanded);
   accountToggle.setAttribute('aria-expanded', String(!isExpanded));
+  document.getElementById('notification-menu')?.classList.add('hidden');
+  document.querySelector('[data-notification-toggle]')?.setAttribute('aria-expanded', 'false');
  } else if (accountMenu && !accountMenu.contains(target)) {
   accountMenu.classList.add('hidden');
   document.querySelector('[data-account-toggle]')?.setAttribute('aria-expanded', 'false');
+ }
+
+ const notificationToggle = target.closest('[data-notification-toggle]');
+ const notificationMenu = document.getElementById('notification-menu');
+ if (notificationToggle && notificationMenu) {
+  const isExpanded = notificationToggle.getAttribute('aria-expanded') === 'true';
+  notificationMenu.classList.toggle('hidden', isExpanded);
+  notificationToggle.setAttribute('aria-expanded', String(!isExpanded));
+  accountMenu?.classList.add('hidden');
+  accountToggle?.setAttribute('aria-expanded', 'false');
+ } else if (notificationMenu && !notificationMenu.contains(target)) {
+  notificationMenu.classList.add('hidden');
+  document.querySelector('[data-notification-toggle]')?.setAttribute('aria-expanded', 'false');
  }
 
  const toastClose = target.closest('[data-toast-close]');
@@ -70,6 +85,8 @@ document.addEventListener('keydown', e => {
  if (e.key === 'Escape') {
   document.getElementById('account-menu')?.classList.add('hidden');
   document.querySelector('[data-account-toggle]')?.setAttribute('aria-expanded', 'false');
+  document.getElementById('notification-menu')?.classList.add('hidden');
+  document.querySelector('[data-notification-toggle]')?.setAttribute('aria-expanded', 'false');
  }
 });
 
