@@ -6,6 +6,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\LamaranController;
 use App\Http\Controllers\LowonganController;
 use App\Http\Controllers\LaporanController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +32,7 @@ Route::get('/lowongan/{slug}',[PageController::class,'job'])->name('jobs.show');
 Route::middleware('auth')->group(function(){
     Route::get('/lowongan/{slug}/lamar',[LamaranController::class,'create'])->name('lamaran.create');
     Route::post('/lowongan/{slug}/lamar',[LamaranController::class,'store'])->name('lamaran.store');
+    Route::get('/lamaran/{lamaran}',[LamaranController::class,'show'])->name('lamaran.show');
     Route::get('/lamaran/{lamaran}/cv',[LamaranController::class,'downloadCv'])->name('lamaran.cv');
     Route::post('/lamaran/{lamaran}/proses',[LamaranController::class,'proses'])->name('lamaran.proses');
     Route::post('/lamaran/{lamaran}/terima',[LamaranController::class,'terima'])->name('lamaran.terima');
@@ -41,6 +43,7 @@ Route::middleware('auth')->prefix('laporan')->name('laporan.')->group(function()
     Route::get('/lowongan/{lowongan}',[LaporanController::class,'createLowongan'])->name('create.lowongan');
     Route::post('/',[LaporanController::class,'store'])->middleware('throttle:5,1')->name('store');
     Route::get('/{laporan}',[LaporanController::class,'show'])->name('show');
+    Route::post('/{laporan}/status',[LaporanController::class,'updateStatus'])->name('status');
     Route::get('/{laporan}/bukti',[LaporanController::class,'unduhBukti'])->name('bukti');
 });
 Route::get('/login',fn()=>app(PageController::class)->auth('login'))->name('login');
@@ -72,6 +75,11 @@ Route::middleware('auth')->prefix('aktivitas')->name('dashboard.')->group(functi
 
     Route::get('/applications', [LamaranController::class, 'index'])->name('applications');
     Route::get('/candidates', [LamaranController::class, 'masuk'])->name('candidates');
+
+    Route::get('/notifikasi', [NotificationController::class, 'index'])->name('notifications');
+    Route::post('/notifikasi/baca-semua', [NotificationController::class, 'tandaiSemuaDibaca'])->name('notifications.baca-semua');
+    Route::post('/notifikasi/{notification}/baca', [NotificationController::class, 'tandaiDibaca'])->name('notifications.baca');
+    Route::get('/notifikasi/{notification}/buka', [NotificationController::class, 'buka'])->name('notifications.buka');
 
     // Backward-compatible route names used by sidebar/old links.
     Route::get('/orders', fn () => redirect()->route('dashboard.pesanan.proses'))->name('orders');

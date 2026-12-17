@@ -10,7 +10,13 @@ class LamaranDirespon extends Notification
 {
     use Queueable;
 
-    public function __construct(public Lamaran $lamaran) {}
+    public function __construct(
+        public Lamaran $lamaran,
+        public ?string $statusSebelumnya = null,
+        public ?string $statusBaru = null,
+    ) {
+        $this->statusBaru ??= $this->lamaran->status;
+    }
 
     /** @return array<int, string> */
     public function via(object $notifiable): array
@@ -21,15 +27,21 @@ class LamaranDirespon extends Notification
     /** @return array<string, mixed> */
     public function toArray(object $notifiable): array
     {
-        $label = Lamaran::labelStatus()[$this->lamaran->status] ?? $this->lamaran->status;
-        $judul = $this->lamaran->lowongan?->judul ?? 'Lowongan';
+        $statusBaru = $this->statusBaru ?? $this->lamaran->status;
+        $label = Lamaran::labelStatus()[$statusBaru] ?? $statusBaru;
+        $judulLowongan = $this->lamaran->lowongan?->judul ?? 'Lowongan';
 
         return [
+            'type' => 'lamaran_status',
+            'entity_type' => 'lamaran',
+            'entity_id' => $this->lamaran->id,
             'lamaran_id' => $this->lamaran->id,
-            'judul' => 'Status lamaran diperbarui',
-            'pesan' => 'Lamaran Anda untuk "'.$judul.'" sekarang berstatus '.$label.'.',
-            'status' => $this->lamaran->status,
-            'url' => route('dashboard.applications'),
+            'judul' => 'Status Lamaran Diperbarui',
+            'pesan' => 'Lamaran Anda untuk lowongan "'.$judulLowongan.'" telah berubah menjadi '.$label.'.',
+            'status_from' => $this->statusSebelumnya,
+            'status_to' => $statusBaru,
+            'status' => $statusBaru,
+            'url' => route('lamaran.show', $this->lamaran),
         ];
     }
 }

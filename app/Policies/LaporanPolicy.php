@@ -19,4 +19,10 @@ class LaporanPolicy
     {
         return $this->view($user, $laporan);
     }
+
+    /** Perubahan status hanya untuk moderator/admin, bukan pelapor. */
+    public function updateStatus(User $user, Laporan $laporan): bool
+    {
+        return (string) ($user->role ?? '') === 'admin';
+    }
 }

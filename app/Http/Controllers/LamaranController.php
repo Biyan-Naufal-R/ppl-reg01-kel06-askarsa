@@ -96,12 +96,23 @@ class LamaranController extends Controller
             })
             ->when(in_array($status, array_keys(Lamaran::labelStatus()), true), fn ($query) => $query->where('status', $status))
             ->latest()
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
 
         return view('dashboard.applications', [
             'lamarans' => $lamarans,
             'q' => $q,
             'status' => $status,
+        ]);
+    }
+
+    /** Detail lamaran: hanya pelamar terkait atau pemilik lowongan. */
+    public function show(Lamaran $lamaran): View
+    {
+        $this->authorize('view', $lamaran);
+
+        return view('dashboard.lamaran-detail', [
+            'lamaran' => $lamaran->load('lowongan'),
         ]);
     }
 
@@ -197,12 +208,30 @@ class LamaranController extends Controller
 
     private function ubahStatus(Lamaran $lamaran, string $status): void
     {
-        $lamaran->update([
-            'status' => $status,
-            'direspon_at' => now(),
-        ]);
+        $statusSebelumnya = (string) $lamaran->status;
 
-        $lamaran->user?->notify(new LamaranDirespon($lamaran->fresh(['lowongan'])));
+        if ($statusSebelumnya === $status) {
+            return;
+        }
+
+        DB::transaction(function () use ($lamaran, $status, $statusSebelumnya): void {
+            $terkunci = Lamaran::whereKey($lamaran->id)->lockForUpdate()->firstOrFail();
+
+            if ((string) $terkunci->status !== $statusSebelumnya) {
+                return;
+            }
+
+            $terkunci->update([
+                'status' => $status,
+                'direspon_at' => now(),
+            ]);
+
+            $terkunci->user?->notify(new LamaranDirespon(
+                $terkunci->fresh(['lowongan']),
+                $statusSebelumnya,
+                $status,
+            ));
+        });
     }
 
     private function hapusCv(?string $path): void

@@ -1,5 +1,8 @@
 @php
     $notifikasiBelumDibaca = auth()->check() ? auth()->user()->unreadNotifications : collect();
+    $notifikasiTerbaru = auth()->check()
+        ? auth()->user()->notifications()->latest()->take(5)->get()
+        : collect();
 @endphp
 <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
     <div class="container-app flex h-16 items-center justify-between">
@@ -23,6 +26,49 @@
 
         <div class="flex items-center gap-3">
             @auth
+                <div class="relative">
+                    <button
+                        type="button"
+                        data-notification-toggle
+                        aria-controls="notification-menu"
+                        aria-expanded="false"
+                        aria-label="Notifikasi"
+                        class="relative inline-flex size-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 hover:bg-slate-100"
+                    >
+                        <svg class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 0 1-6 0"/></svg>
+                        @if($notifikasiBelumDibaca->isNotEmpty())
+                            <span class="absolute -right-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">{{ $notifikasiBelumDibaca->count() > 99 ? '99+' : $notifikasiBelumDibaca->count() }}</span>
+                        @endif
+                    </button>
+
+                    <div id="notification-menu" class="absolute right-0 mt-2 hidden w-80 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+                        <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                            <p class="text-sm font-bold text-askarsa-ink">Notifikasi</p>
+                            @if($notifikasiBelumDibaca->isNotEmpty())
+                                <form method="POST" action="{{ route('dashboard.notifications.baca-semua') }}">
+                                    @csrf
+                                    <button class="text-xs font-semibold text-askarsa hover:underline">Tandai semua dibaca</button>
+                                </form>
+                            @endif
+                        </div>
+                        <div class="max-h-72 overflow-y-auto">
+                            @forelse($notifikasiTerbaru as $notifikasi)
+                                <a href="{{ route('dashboard.notifications.buka', $notifikasi->id) }}" class="block border-b border-slate-50 px-4 py-3 hover:bg-slate-50">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <p class="text-xs font-semibold {{ $notifikasi->read_at === null ? 'text-askarsa-ink' : 'text-slate-500' }}">{{ $notifikasi->data['judul'] ?? 'Notifikasi' }}</p>
+                                        @if($notifikasi->read_at === null)<span class="mt-1 size-2 shrink-0 rounded-full bg-askarsa"></span>@endif
+                                    </div>
+                                    <p class="mt-0.5 line-clamp-2 text-[11px] text-slate-500">{{ $notifikasi->data['pesan'] ?? '' }}</p>
+                                    <p class="mt-1 text-[10px] text-slate-400">{{ $notifikasi->created_at?->translatedFormat('d M Y, H:i') }}</p>
+                                </a>
+                            @empty
+                                <p class="px-4 py-6 text-center text-xs text-slate-500">Belum ada notifikasi.</p>
+                            @endforelse
+                        </div>
+                        <a href="{{ route('dashboard.notifications') }}" class="block bg-slate-50 px-4 py-3 text-center text-xs font-semibold text-askarsa hover:bg-slate-100">Lihat semua notifikasi</a>
+                    </div>
+                </div>
+
                 <div class="relative">
                     <button
                         type="button"
@@ -53,19 +99,11 @@
                             <p class="truncate text-sm font-bold text-askarsa-ink">{{ auth()->user()->name }}</p>
                             <p class="truncate text-xs text-slate-500">{{ auth()->user()->email }}</p>
                         </div>
-                        @if($notifikasiBelumDibaca->isNotEmpty())
-                            <div class="border-b border-slate-100 px-4 py-3">
-                                <p class="mb-2 text-xs font-bold uppercase tracking-wide text-slate-400">Notifikasi ({{ $notifikasiBelumDibaca->count() }})</p>
-                                <div class="space-y-2">
-                                    @foreach($notifikasiBelumDibaca->take(3) as $notifikasi)
-                                        <a href="{{ $notifikasi->data['url'] ?? route('dashboard.pesanan.proses') }}" class="block rounded-lg bg-slate-50 px-3 py-2 hover:bg-slate-100">
-                                            <p class="text-xs font-semibold text-askarsa-ink">{{ $notifikasi->data['judul'] ?? 'Notifikasi' }}</p>
-                                            <p class="mt-0.5 line-clamp-2 text-[11px] text-slate-500">{{ $notifikasi->data['pesan'] ?? '' }}</p>
-                                        </a>
-                                    @endforeach
-                                </div>
-                            </div>
-                        @endif
+                        <div class="border-b border-slate-100 px-4 py-2">
+                            <a href="{{ route('dashboard.notifications') }}" class="block text-xs font-semibold text-askarsa hover:underline">
+                                Notifikasi{{ $notifikasiBelumDibaca->isNotEmpty() ? ' ('.$notifikasiBelumDibaca->count().')' : '' }}
+                            </a>
+                        </div>
                         <div class="p-2 text-sm">
                             <a class="block rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('dashboard.profile') }}">Profil saya</a>
                             <a class="block rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('dashboard.edit-profile') }}">Edit profil / akun</a>

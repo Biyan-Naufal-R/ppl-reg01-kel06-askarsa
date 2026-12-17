@@ -55,6 +55,10 @@
             @if($is('dashboard.reports'))<span class="size-2 rounded-full bg-askarsa-ink"></span>@endif
             Laporan Saya
         </a>
+        <a href="{{ route('dashboard.notifications') }}" class="mt-3 {{ $is('dashboard.notifications*') ? $activeClass : $inactiveClass }}">
+            @if($is('dashboard.notifications*'))<span class="size-2 rounded-full bg-askarsa-ink"></span>@endif
+            Notifikasi
+        </a>
     </nav>
 
     <p class="mt-12 text-xs leading-relaxed text-slate-400">Atur pesanan, peluang, dan laporan dalam satu tempat.</p>

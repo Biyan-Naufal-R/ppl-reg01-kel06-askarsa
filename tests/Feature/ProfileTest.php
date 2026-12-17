@@ -539,7 +539,7 @@ class ProfileTest extends TestCase
             ->assertSee('src="'.asset('storage/'.$firstPhotoPath).'"', false);
         $this->get(route('dashboard.profile'))
             ->assertOk()
-            ->assertSee('alt="Foto profil '.$user->name.'"', false);
+            ->assertSee('alt="Foto profil '.e($user->name).'"', false);
 
         $this->post(route('dashboard.profile.photo.update'), [
             'profile_photo' => UploadedFile::fake()->createWithContent('foto-baru.png', $imageContent),

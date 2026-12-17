@@ -13,6 +13,7 @@ class PesananDirespon extends Notification
     public function __construct(
         public Pesanan $pesanan,
         public string $status,
+        public ?string $statusSebelumnya = null,
     ) {}
 
     /** @return array<int, string> */
@@ -24,14 +25,23 @@ class PesananDirespon extends Notification
     /** @return array<string, mixed> */
     public function toArray(object $notifiable): array
     {
-        $diterima = $this->status === Pesanan::STATUS_DIPROSES;
+        $label = match ($this->status) {
+            Pesanan::STATUS_DIPROSES => 'Diproses',
+            Pesanan::STATUS_DITOLAK => 'Ditolak',
+            Pesanan::STATUS_SELESAI => 'Selesai',
+            Pesanan::STATUS_DIBATALKAN => 'Dibatalkan',
+            default => ucfirst($this->status),
+        };
 
         return [
+            'type' => 'pesanan_status',
+            'entity_type' => 'pesanan',
+            'entity_id' => $this->pesanan->id,
             'pesanan_id' => $this->pesanan->id,
-            'judul' => $diterima ? 'Pesanan diterima' : 'Pesanan ditolak',
-            'pesan' => $diterima
-                ? 'Penyedia menerima pesanan Anda: '.$this->pesanan->judul.'.'
-                : 'Penyedia menolak pesanan Anda: '.$this->pesanan->judul.'.',
+            'judul' => 'Status Pesanan Diperbarui',
+            'pesan' => 'Pesanan jasa "'.$this->pesanan->judul.'" Anda telah berubah menjadi '.$label.'.',
+            'status_from' => $this->statusSebelumnya,
+            'status_to' => $this->status,
             'status' => $this->status,
             'url' => route('pesanan.show', $this->pesanan),
         ];
