@@ -6,8 +6,10 @@ use App\Http\Requests\StoreLamaranRequest;
 use App\Models\Lamaran;
 use App\Models\Lowongan;
 use App\Notifications\LamaranDirespon;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -17,22 +19,11 @@ class LamaranController extends Controller
 {
     public function create(Request $request, string $slug): View|RedirectResponse
     {
-        $lowongan = Lowongan::where('slug', $slug)->firstOrFail();
+        $lowongan = $this->lowonganDariSlug($slug);
 
-        if ((int) $lowongan->user_id === (int) $request->user()->id) {
-            return redirect()->route('jobs.show', $slug)->withErrors(['lamaran' => 'Anda tidak bisa melamar lowongan milik sendiri.']);
-        }
-
-        if (! $lowongan->bisaDilamar()) {
-            return redirect()->route('jobs.show', $slug)->withErrors(['lamaran' => 'Lowongan ini tidak sedang menerima lamaran.']);
-        }
-
-        $sudahMelamar = Lamaran::where('user_id', $request->user()->id)
-            ->where('lowongan_id', $lowongan->id)
-            ->exists();
-
-        if ($sudahMelamar) {
-            return redirect()->route('jobs.show', $slug)->withErrors(['lamaran' => 'Anda sudah pernah melamar lowongan ini.']);
+        $guard = $this->guardPengajuan($request, $lowongan);
+        if ($guard !== null) {
+            return $guard;
         }
 
         return view('lamaran.create', [
@@ -43,39 +34,48 @@ class LamaranController extends Controller
 
     public function store(StoreLamaranRequest $request, string $slug): RedirectResponse
     {
-        $lowongan = Lowongan::where('slug', $slug)->firstOrFail();
+        $lowongan = $this->lowonganDariSlug($slug);
         $user = $request->user();
 
-        if ((int) $lowongan->user_id === (int) $user->id) {
-            return back()->withErrors(['lamaran' => 'Anda tidak bisa melamar lowongan milik sendiri.']);
-        }
-
-        if (! $lowongan->bisaDilamar()) {
-            return back()->withErrors(['lamaran' => 'Lowongan ini tidak sedang menerima lamaran.']);
-        }
-
-        $sudahMelamar = Lamaran::where('user_id', $user->id)
-            ->where('lowongan_id', $lowongan->id)
-            ->exists();
-
-        if ($sudahMelamar) {
-            return redirect()->route('jobs.show', $slug)->withErrors(['lamaran' => 'Anda sudah pernah melamar lowongan ini.']);
+        $guard = $this->guardPengajuan($request, $lowongan);
+        if ($guard !== null) {
+            return $guard;
         }
 
         $file = $request->file('cv');
-        $nama = $file?->getClientOriginalName() ?: 'cv.pdf';
+        if (! $file) {
+            return back()->withErrors(['cv' => 'CV / portofolio wajib diunggah.'])->withInput();
+        }
+
+        $nama = $file->getClientOriginalName() ?: 'cv.pdf';
         $path = $file->store('cv', 'local');
 
-        Lamaran::create([
-            'user_id' => $user->id,
-            'lowongan_id' => $lowongan->id,
-            'nama_pelamar' => $user->name,
-            'email_pelamar' => $user->email,
-            'cv_path' => $path,
-            'cv_nama' => $nama,
-            'pesan' => $request->input('pesan'),
-            'status' => Lamaran::STATUS_MENUNGGU,
-        ]);
+        try {
+            DB::transaction(function () use ($user, $lowongan, $path, $nama, $request): void {
+                Lamaran::create([
+                    'user_id' => $user->id,
+                    'lowongan_id' => $lowongan->id,
+                    'nama_pelamar' => $user->name,
+                    'email_pelamar' => $user->email,
+                    'cv_path' => $path,
+                    'cv_nama' => $nama,
+                    'pesan' => $request->string('pesan')->toString() ?: null,
+                    'status' => Lamaran::STATUS_MENUNGGU,
+                ]);
+            });
+        } catch (QueryException $e) {
+            $this->hapusCv($path);
+
+            if ($this->pelanggaranUnik($e)) {
+                return redirect()->route('jobs.show', $slug)->withErrors(['lamaran' => 'Anda sudah pernah melamar lowongan ini.']);
+            }
+
+            throw $e;
+        } catch (\Throwable $e) {
+            $this->hapusCv($path);
+
+            throw $e;
+        }
 
         return redirect()->route('dashboard.applications')->with('sukses', 'Lamaran berhasil dikirim.');
     }
@@ -163,6 +163,38 @@ class LamaranController extends Controller
         return back()->with('sukses', 'Lamaran telah ditolak.');
     }
 
+    private function lowonganDariSlug(string $slug): Lowongan
+    {
+        return Lowongan::where('slug', $slug)->firstOrFail();
+    }
+
+    private function guardPengajuan(Request $request, Lowongan $lowongan): ?RedirectResponse
+    {
+        $user = $request->user();
+
+        if ((int) $lowongan->user_id === (int) $user->id) {
+            $redirect = $request->isMethod('post') ? back() : redirect()->route('jobs.show', $lowongan->slug);
+
+            return $redirect->withErrors(['lamaran' => 'Anda tidak bisa melamar lowongan milik sendiri.']);
+        }
+
+        if (! $lowongan->bisaDilamar()) {
+            $redirect = $request->isMethod('post') ? back() : redirect()->route('jobs.show', $lowongan->slug);
+
+            return $redirect->withErrors(['lamaran' => 'Lowongan ini tidak sedang menerima lamaran.']);
+        }
+
+        $sudahMelamar = Lamaran::where('user_id', $user->id)
+            ->where('lowongan_id', $lowongan->id)
+            ->exists();
+
+        if ($sudahMelamar) {
+            return redirect()->route('jobs.show', $lowongan->slug)->withErrors(['lamaran' => 'Anda sudah pernah melamar lowongan ini.']);
+        }
+
+        return null;
+    }
+
     private function ubahStatus(Lamaran $lamaran, string $status): void
     {
         $lamaran->update([
@@ -171,5 +203,20 @@ class LamaranController extends Controller
         ]);
 
         $lamaran->user?->notify(new LamaranDirespon($lamaran->fresh(['lowongan'])));
+    }
+
+    private function hapusCv(?string $path): void
+    {
+        if ($path && Storage::disk('local')->exists($path)) {
+            Storage::disk('local')->delete($path);
+        }
+    }
+
+    private function pelanggaranUnik(QueryException $e): bool
+    {
+        $sqlState = (string) ($e->errorInfo[0] ?? $e->getCode());
+        $driverCode = (int) ($e->errorInfo[1] ?? 0);
+
+        return $sqlState === '23000' || $sqlState === '23505' || $driverCode === 1062 || $driverCode === 19;
     }
 }

@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title','Pelamar Masuk — ASKARSA')
+@section('title','Pelamar Masuk - ASKARSA')
 @section('content')
 <section class="container-app py-10">
     <p class="text-xs text-slate-500">Kelola Aktivitas / Pelamar Masuk</p>
@@ -24,17 +24,24 @@
             <button class="btn-primary">Terapkan</button>
         </form>
 
-        <table class="mt-5 w-full min-w-[980px] text-left text-sm">
-            <thead class="bg-slate-50 text-xs text-slate-500"><tr><th class="p-3">Pelamar</th><th class="p-3">Lowongan</th><th class="p-3">Tanggal kirim</th><th class="p-3">Status</th><th class="p-3">CV</th><th class="p-3">Tindakan</th></tr></thead>
+        <table class="mt-5 w-full min-w-[1120px] text-left text-sm">
+            <thead class="bg-slate-50 text-xs text-slate-500"><tr><th class="p-3">Pelamar</th><th class="p-3">Lowongan</th><th class="p-3">Tanggal kirim</th><th class="p-3">Pesan pengantar</th><th class="p-3">Status</th><th class="p-3">CV</th><th class="p-3">Tindakan</th></tr></thead>
             <tbody class="divide-y divide-slate-100">
                 @forelse($lamarans as $lamaran)
                     @php $warna = \App\Models\Lamaran::warnaStatus()[$lamaran->status] ?? 'bg-slate-100 text-slate-600'; @endphp
-                    <tr>
+                    <tr class="align-top">
                         <td class="p-3"><p class="font-semibold">{{ $lamaran->nama_pelamar }}</p><p class="text-xs text-slate-500">{{ $lamaran->email_pelamar }}</p></td>
                         <td class="p-3">{{ $lamaran->lowongan?->judul }}</td>
                         <td class="p-3">{{ $lamaran->created_at?->format('d M Y') }}</td>
+                        <td class="p-3 max-w-xs">
+                            @if(filled($lamaran->pesan))
+                                <p class="whitespace-pre-line text-sm text-slate-700">{{ $lamaran->pesan }}</p>
+                            @else
+                                <span class="text-xs text-slate-400">Tidak ada pesan.</span>
+                            @endif
+                        </td>
                         <td class="p-3"><span class="inline-flex rounded-md border px-2.5 py-1 text-[11px] font-semibold {{ $warna }}">{{ \App\Models\Lamaran::labelStatus()[$lamaran->status] ?? $lamaran->status }}</span></td>
-                        <td class="p-3"><a class="text-xs font-semibold text-askarsa" href="{{ route('lamaran.cv', $lamaran) }}">Lihat CV ↗</a></td>
+                        <td class="p-3"><a class="text-xs font-semibold text-askarsa" href="{{ route('lamaran.cv', $lamaran) }}">Lihat CV</a></td>
                         <td class="p-3">
                             <div class="flex flex-wrap gap-2 text-xs font-semibold">
                                 @if($lamaran->status !== 'diproses')
@@ -50,7 +57,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td class="p-6 text-center text-slate-500" colspan="6">Belum ada pelamar masuk.</td></tr>
+                    <tr><td class="p-6 text-center text-slate-500" colspan="7">Belum ada pelamar masuk.</td></tr>
                 @endforelse
             </tbody>
         </table>
