@@ -16,6 +16,11 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        $this->call([
+            AdminSeeder::class,
+            MasterDataSeeder::class,
+        ]);
+
         // User::factory(10)->create();
 
         User::firstOrCreate(

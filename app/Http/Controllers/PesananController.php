@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\TolakPesananRequest;
 use App\Models\Pesanan;
+use App\Models\MasterKategori;
 use App\Models\ProfilJasa;
+use App\Support\MasterData;
 use App\Models\User;
 use App\Notifications\PesananDirespon;
 use Illuminate\Http\RedirectResponse;
@@ -33,7 +35,7 @@ class PesananController extends Controller
         if ($pemesan->punyaJasaAktif()) {
             return redirect()->route('services.show', $slug)->withErrors(['jasa' => 'Nonaktifkan profil jasa Anda terlebih dahulu untuk memesan jasa orang lain.']);
         }
-        abort_unless($profil && $profil->aktif && $profil->tersedia, 404, 'Profil jasa ini tidak tersedia.');
+        abort_unless($profil && ! $profil->dinonaktifkanOlehAdmin() && $profil->aktif && $profil->tersedia, 404, 'Profil jasa ini tidak tersedia.');
 
         $kategori = collect($profil->kategori ?? [])->values()->all();
         $wajibTitikAntar = count(array_intersect($kategori, ['antar-jemput', 'antar-barang', 'titip-beli', 'temani'])) > 0;
@@ -42,7 +44,7 @@ class PesananController extends Controller
             'service' => $service,
             'penyedia' => $penyedia,
             'profil' => $profil,
-            'jenisBantuan' => collect($kategori)->map(fn (string $k) => config('jasa.kategori.'.$k, $k))->values()->all(),
+            'jenisBantuan' => collect($kategori)->map(fn (string $k) => MasterData::labelKategori(MasterKategori::GRUP_JASA, $k))->values()->all(),
             'wajibTitikAntar' => $wajibTitikAntar,
         ]);
     }
@@ -61,7 +63,7 @@ class PesananController extends Controller
             'nama_pemesan' => ['required', 'string', 'max:255'],
             'nomor_telepon' => ['required', 'string', 'max:30', 'regex:/^[0-9+\-\s()]{8,20}$/'],
             'email_pemesan' => ['required', 'email', 'max:255'],
-            'domisili_pemesan' => ['required', 'string', 'max:255', Rule::in(config('domisili.kecamatan'))],
+            'domisili_pemesan' => ['required', 'string', 'max:255', Rule::in(MasterData::kecamatan())],
             'titik_ambil' => ['required', 'string', 'max:1000'],
             'titik_antar' => [$butuhTitikAntar ? 'required' : 'nullable', 'string', 'max:1000'],
             'tanggal_mulai' => ['required', 'date', 'after_or_equal:today'],
@@ -80,7 +82,7 @@ class PesananController extends Controller
             return back()->withErrors(['jasa' => 'Tidak bisa memesan jasa milik sendiri.'])->withInput();
         }
 
-        abort_unless($profil && $profil->aktif && $profil->tersedia, 404, 'Profil jasa ini tidak tersedia.');
+        abort_unless($profil && ! $profil->dinonaktifkanOlehAdmin() && $profil->aktif && $profil->tersedia, 404, 'Profil jasa ini tidak tersedia.');
 
         if ($pemesan->punyaJasaAktif()) {
             return back()->withErrors(['jasa' => 'Nonaktifkan profil jasa Anda terlebih dahulu untuk memesan jasa orang lain.'])->withInput();
@@ -115,7 +117,7 @@ class PesananController extends Controller
 
     private function resolveServiceBySlug(string $slug): ?array
     {
-        $profilJasa = ProfilJasa::with('user')->where('aktif', true)->get();
+        $profilJasa = ProfilJasa::tampilDiKatalog()->with('user')->get();
         $slugCounts = [];
         foreach ($profilJasa as $profil) {
             $base = Str::slug($profil->user?->name ?? 'penyedia');
@@ -132,7 +134,7 @@ class PesananController extends Controller
                 'slug' => $slug,
                 'name' => $profil->nama_profil,
                 'district' => $user->domisili ?? '-',
-                'category' => collect($profil->kategori ?? [])->map(fn (string $nilai) => config('jasa.kategori.'.$nilai, $nilai))->implode(', '),
+                'category' => collect($profil->kategori ?? [])->map(fn (string $nilai) => MasterData::labelKategori(MasterKategori::GRUP_JASA, $nilai))->implode(', '),
                 'description' => $profil->deskripsi ?? '',
                 'price' => 'Rp'.number_format($profil->tarif, 0, ',', '.'),
                 'penyedia_id' => $profil->user_id,

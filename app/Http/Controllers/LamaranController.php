@@ -176,7 +176,10 @@ class LamaranController extends Controller
 
     private function lowonganDariSlug(string $slug): Lowongan
     {
-        return Lowongan::where('slug', $slug)->firstOrFail();
+        $lowongan = Lowongan::where('slug', $slug)->firstOrFail();
+        abort_if($lowongan->dinonaktifkanOlehAdmin(), 404, 'Lowongan ini tidak tersedia.');
+
+        return $lowongan;
     }
 
     private function guardPengajuan(Request $request, Lowongan $lowongan): ?RedirectResponse
@@ -187,6 +190,10 @@ class LamaranController extends Controller
             $redirect = $request->isMethod('post') ? back() : redirect()->route('jobs.show', $lowongan->slug);
 
             return $redirect->withErrors(['lamaran' => 'Anda tidak bisa melamar lowongan milik sendiri.']);
+        }
+
+        if ($lowongan->dinonaktifkanOlehAdmin()) {
+            abort(404, 'Lowongan ini tidak tersedia.');
         }
 
         if (! $lowongan->bisaDilamar()) {

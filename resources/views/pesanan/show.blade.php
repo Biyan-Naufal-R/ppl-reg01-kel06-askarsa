@@ -86,7 +86,7 @@
             <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 class="text-sm font-bold uppercase tracking-wide text-slate-400">Detail Bantuan</h2>
                 <dl class="mt-4 grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
-                    <div><dt class="text-slate-400">Jenis Bantuan</dt><dd class="font-medium text-askarsa-ink">{{ collect($pesanan->jenis_bantuan ?? [])->map(fn($k) => config('jasa.kategori.'.$k, $k))->implode(', ') ?: '-' }}</dd></div>
+                    <div><dt class="text-slate-400">Jenis Bantuan</dt><dd class="font-medium text-askarsa-ink">{{ collect($pesanan->jenis_bantuan ?? [])->map(fn($k) => \App\Support\MasterData::labelKategori(\App\Models\MasterKategori::GRUP_JASA, $k))->implode(', ') ?: '-' }}</dd></div>
                     <div><dt class="text-slate-400">Jadwal</dt><dd class="font-medium text-askarsa-ink">{{ $pesanan->tanggal_mulai?->translatedFormat('d M Y') ?? '-' }}{{ $pesanan->perkiraan_durasi ? ', '.$pesanan->perkiraan_durasi : '' }}</dd></div>
                     <div class="sm:col-span-2"><dt class="text-slate-400">Titik Ambil / Alamat Layanan</dt><dd class="font-medium text-askarsa-ink">{{ $pesanan->titik_ambil ?: $pesanan->alamat_lengkap ?: '-' }}</dd></div>
                     <div class="sm:col-span-2"><dt class="text-slate-400">Titik Antar / Tujuan</dt><dd class="font-medium text-askarsa-ink">{{ $pesanan->titik_antar ?: '-' }}</dd></div>

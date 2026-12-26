@@ -10,6 +10,7 @@
  .container-app{@apply mx-auto w-full max-w-7xl px-5 lg:px-8}.card{@apply rounded-xl border border-slate-200/80 bg-white p-5 shadow-sm}
  .btn-primary{@apply inline-flex items-center justify-center rounded-lg bg-askarsa px-5 py-3 text-sm font-semibold text-white transition hover:bg-askarsa-ink}
  .btn-secondary{@apply inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-askarsa-ink hover:bg-slate-50}
+ .btn-outline{@apply inline-flex items-center justify-center rounded-lg border border-askarsa/30 bg-white px-4 py-2 text-sm font-semibold text-askarsa transition hover:bg-askarsa-mint}
  .field{@apply w-full rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-askarsa focus:ring-2 focus:ring-askarsa/10}
  .field-label{@apply mb-2 block text-xs font-semibold text-slate-600}.eyebrow{@apply text-[11px] font-bold uppercase tracking-[.14em] text-askarsa}
  .pill{@apply inline-flex rounded-md bg-askarsa-mint px-2.5 py-1 text-[11px] font-semibold text-askarsa}

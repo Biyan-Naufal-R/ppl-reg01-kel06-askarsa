@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\MasterData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -28,7 +29,7 @@ class AccountController extends Controller
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
-            'domisili' => ['required', 'string', 'max:255', Rule::in(config('domisili.kecamatan'))],
+            'domisili' => ['required', 'string', 'max:255', Rule::in(MasterData::kecamatan())],
             'password' => ['nullable', 'string', 'min:8', 'confirmed'],
         ];
 
@@ -39,12 +40,18 @@ class AccountController extends Controller
         $jasaAktif = $request->boolean('jasa_aktif');
         $tersedia = $request->boolean('tersedia', true);
 
+        if ($jasaAktif && $user->profilJasa()->where('dinonaktifkan_admin', true)->exists()) {
+            return back()->withErrors([
+                'jasa_aktif' => 'Profil jasa Anda telah dinonaktifkan oleh administrator dan tidak dapat diaktifkan kembali.',
+            ])->withInput();
+        }
+
         if ($jasaAktif) {
             $rules = array_merge($rules, [
                 'nama_profil' => ['required', 'string', 'max:255'],
                 'tarif' => ['required', 'integer', 'min:0'],
                 'kategori' => ['required', 'array', 'min:1'],
-                'kategori.*' => ['string', Rule::in(array_keys(config('jasa.kategori')))],
+                'kategori.*' => ['string', Rule::in(array_keys(MasterData::kategoriJasa()))],
                 'deskripsi' => ['nullable', 'string', 'max:1000'],
                 'tersedia' => ['required', 'boolean'],
             ]);

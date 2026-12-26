@@ -11,7 +11,7 @@ class LaporanPolicy
     public function view(User $user, Laporan $laporan): bool
     {
         return (int) $laporan->pelapor_id === (int) $user->id
-            || (string) ($user->role ?? '') === 'admin';
+            || $user->isAdmin();
     }
 
     /** Bukti laporan mengikuti hak akses detail laporan. */
@@ -23,6 +23,17 @@ class LaporanPolicy
     /** Perubahan status hanya untuk moderator/admin, bukan pelapor. */
     public function updateStatus(User $user, Laporan $laporan): bool
     {
-        return (string) ($user->role ?? '') === 'admin';
+        return $user->isAdmin();
+    }
+
+    /** Moderasi konten hanya setelah laporan ditinjau dan dinyatakan selesai. */
+    public function nonaktifkan(User $user, Laporan $laporan): bool
+    {
+        return $user->isAdmin() && $laporan->status === Laporan::STATUS_SELESAI;
+    }
+
+    public function aktifkanKembali(User $user): bool
+    {
+        return $user->isAdmin();
     }
 }

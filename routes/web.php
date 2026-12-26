@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AdminModerasiController;
 use App\Http\Controllers\PesananController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\AccountController;
@@ -86,4 +88,22 @@ Route::middleware('auth')->prefix('aktivitas')->name('dashboard.')->group(functi
     Route::get('/incoming', fn () => redirect()->route('dashboard.permintaan.proses'))->name('incoming');
 });
 Route::prefix('aktivitas')->name('dashboard.')->group(function(){foreach(['apply'=>'Lamar Pekerjaan','book'=>'Pesan Jasa'] as $key=>$label) Route::get('/'.$key,fn()=>app(PageController::class)->dashboard($label))->name($key);});
-Route::prefix('admin')->name('admin.')->group(function(){foreach(['dashboard'=>'Dashboard Admin','reports'=>'Laporan & Moderasi','report-detail'=>'Detail Laporan','content'=>'Kelola Lowongan & Profil Jasa','users'=>'Kelola Akun','master'=>'Master Data'] as $key=>$label) Route::get('/'.$key,fn()=>app(PageController::class)->admin($label))->name($key);});
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
+    Route::get('/reports', [AdminController::class, 'laporan'])->name('reports');
+    Route::get('/report-detail/{laporan}', [AdminController::class, 'laporanShow'])->name('report-detail');
+    Route::post('/report-detail/{laporan}/status', [LaporanController::class, 'updateStatus'])->name('laporan.status');
+    Route::post('/reports/{laporan}/nonaktifkan-konten', [AdminModerasiController::class, 'nonaktifkan'])->name('moderasi.nonaktifkan');
+
+    Route::get('/content', [AdminController::class, 'konten'])->name('content');
+    Route::post('/content/{jenis}/{id}/aktifkan-kembali', [AdminModerasiController::class, 'aktifkanKembali'])->name('moderasi.aktifkan-kembali');
+
+    Route::get('/users', [AdminController::class, 'akun'])->name('users');
+    Route::post('/users/{user}/status', [AdminController::class, 'toggleAkun'])->name('users.status');
+
+    Route::get('/master', [AdminController::class, 'master'])->name('master');
+    Route::post('/master/kategori', [AdminController::class, 'storeKategori'])->name('master.kategori.store');
+    Route::put('/master/kategori/{masterKategori}', [AdminController::class, 'updateKategori'])->name('master.kategori.update');
+    Route::post('/master/wilayah', [AdminController::class, 'storeWilayah'])->name('master.wilayah.store');
+    Route::put('/master/wilayah/{masterWilayah}', [AdminController::class, 'updateWilayah'])->name('master.wilayah.update');
+});

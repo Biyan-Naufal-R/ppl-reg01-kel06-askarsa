@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class ProfilJasa extends Model
 {
@@ -23,6 +24,7 @@ class ProfilJasa extends Model
         'aktif',
         'tersedia',
         'ditahan_pesanan',
+        'dinonaktifkan_admin',
     ];
 
     protected function casts(): array
@@ -33,7 +35,18 @@ class ProfilJasa extends Model
             'aktif' => 'boolean',
             'tersedia' => 'boolean',
             'ditahan_pesanan' => 'boolean',
+            'dinonaktifkan_admin' => 'boolean',
         ];
+    }
+
+    public function dinonaktifkanOlehAdmin(): bool
+    {
+        return (bool) $this->dinonaktifkan_admin;
+    }
+
+    public function moderasiLogs(): MorphMany
+    {
+        return $this->morphMany(ModerasiLog::class, 'objek');
     }
 
     public function user(): BelongsTo
@@ -54,7 +67,7 @@ class ProfilJasa extends Model
      */
     public function scopeTampilDiKatalog(Builder $query): Builder
     {
-        return $query->where('aktif', true);
+        return $query->where('aktif', true)->where('dinonaktifkan_admin', false);
     }
 
     /** Profil yang sedang menerima pesanan (dipakai pada sorotan beranda). */

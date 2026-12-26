@@ -44,6 +44,20 @@ class Laporan extends Model
         return $query->where('status', self::STATUS_MENUNGGU);
     }
 
+    /** Alur status hanya boleh maju satu tahap: menunggu -> sedang_ditinjau -> selesai. */
+    public static function transisiStatusValid(string $dari, string $ke): bool
+    {
+        $urutan = [
+            self::STATUS_MENUNGGU => 0,
+            self::STATUS_SEDANG_DITINJAU => 1,
+            self::STATUS_SELESAI => 2,
+        ];
+
+        return array_key_exists($dari, $urutan)
+            && array_key_exists($ke, $urutan)
+            && $urutan[$ke] === $urutan[$dari] + 1;
+    }
+
     public function labelStatus(): string
     {
         return config('laporan.status.'.$this->status, $this->status);

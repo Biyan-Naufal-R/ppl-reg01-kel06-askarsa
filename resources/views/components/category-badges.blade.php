@@ -10,6 +10,6 @@
 @endphp
 @foreach ($kategori ?? [] as $nilai)
     <span class="inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-semibold {{ $warnaKategori[$nilai] ?? 'border-slate-200 bg-slate-50 text-slate-600' }}">
-        {{ config('jasa.kategori.'.$nilai, $nilai) }}
+        {{ \App\Support\MasterData::labelKategori(\App\Models\MasterKategori::GRUP_JASA, $nilai) }}
     </span>
 @endforeach

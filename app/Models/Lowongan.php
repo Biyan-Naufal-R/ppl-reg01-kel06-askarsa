@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Str;
 
 class Lowongan extends Model
@@ -36,6 +37,7 @@ class Lowongan extends Model
         'gaji_min',
         'gaji_max',
         'status',
+        'dinonaktifkan_admin',
     ];
 
     protected function casts(): array
@@ -44,7 +46,18 @@ class Lowongan extends Model
             'batas_lamaran' => 'date',
             'gaji_min' => 'integer',
             'gaji_max' => 'integer',
+            'dinonaktifkan_admin' => 'boolean',
         ];
+    }
+
+    public function dinonaktifkanOlehAdmin(): bool
+    {
+        return (bool) $this->dinonaktifkan_admin;
+    }
+
+    public function moderasiLogs(): MorphMany
+    {
+        return $this->morphMany(ModerasiLog::class, 'objek');
     }
 
     public function user(): BelongsTo
@@ -60,12 +73,14 @@ class Lowongan extends Model
     /** Lowongan yang masih boleh dilihat publik (nonaktif disembunyikan). */
     public function scopeTampilDiKatalog(Builder $query): Builder
     {
-        return $query->whereIn('status', [self::STATUS_AKTIF, self::STATUS_DITUTUP]);
+        return $query->whereIn('status', [self::STATUS_AKTIF, self::STATUS_DITUTUP])
+            ->where('dinonaktifkan_admin', false);
     }
 
     public function bisaDilamar(): bool
     {
-        return $this->status === self::STATUS_AKTIF
+        return ! $this->dinonaktifkanOlehAdmin()
+            && $this->status === self::STATUS_AKTIF
             && $this->batas_lamaran?->toDateString() >= today()->toDateString();
     }
 

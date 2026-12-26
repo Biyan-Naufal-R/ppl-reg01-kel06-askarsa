@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\MasterData;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -35,9 +36,9 @@ class StoreLowonganRequest extends FormRequest
             'judul' => ['required', 'string', 'max:150'],
             'perusahaan' => ['required', 'string', 'max:150'],
             'kategori' => ['required', 'string', Rule::in(array_keys(config('lowongan.kategori')))],
-            'jenis' => [Rule::excludeIf($fullTime), 'required', 'string', Rule::in(array_keys(config('lowongan.jenis')))],
+            'jenis' => [Rule::excludeIf($fullTime), 'required', 'string', Rule::in(array_keys(MasterData::jenisLowongan()))],
             'metode' => ['required', 'string', Rule::in(array_keys(config('lowongan.metode')))],
-            'kecamatan' => ['required', 'string', Rule::in(config('domisili.kecamatan'))],
+            'kecamatan' => ['required', 'string', Rule::in(MasterData::kecamatan())],
             'deskripsi' => ['required', 'string', 'min:20', 'max:2000'],
             'persyaratan' => ['required', 'string', 'min:10', 'max:2000'],
             'durasi' => [Rule::excludeIf($fullTime), 'required', 'string', 'max:80'],

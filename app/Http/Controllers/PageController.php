@@ -2,9 +2,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Lowongan;
+use App\Models\MasterKategori;
 use App\Models\ProfilJasa;
 use App\Models\User;
 use Illuminate\Http\Request;
+use App\Support\MasterData;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -45,7 +47,7 @@ class PageController extends Controller
                 ->implode('');
 
             $kategori = collect($profil->kategori ?? [])
-                ->map(fn (string $nilai) => config('jasa.kategori.'.$nilai, $nilai))
+                ->map(fn (string $nilai) => MasterData::labelKategori(MasterKategori::GRUP_JASA, $nilai))
                 ->implode(', ');
 
             return [
@@ -237,7 +239,7 @@ class PageController extends Controller
                     $job['title'],
                     $job['company'],
                     $job['location'],
-                    config('lowongan.jenis.'.($job['jenis'] ?? '').'.label', ''),
+                    MasterData::labelKategori(MasterKategori::GRUP_LOWONGAN_JENIS, (string) ($job['jenis'] ?? '')),
                 ]));
 
                 if (! str_contains($haystack, mb_strtolower($filters['q']))) {
@@ -282,8 +284,8 @@ class PageController extends Controller
     {
         $filters = $request->validate([
             'q' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'kecamatan' => ['sometimes', 'nullable', 'string', Rule::in(config('domisili.kecamatan'))],
-            'kategori' => ['sometimes', 'nullable', 'string', Rule::in(array_keys(config('jasa.kategori')))],
+            'kecamatan' => ['sometimes', 'nullable', 'string', Rule::in(MasterData::kecamatan())],
+            'kategori' => ['sometimes', 'nullable', 'string', Rule::in(array_keys(MasterData::kategoriJasa()))],
             'tarif_min' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'tarif_max' => ['sometimes', 'nullable', 'numeric', 'min:0'],
         ]);
@@ -303,8 +305,8 @@ class PageController extends Controller
         return view('pages.services', [
             'services' => $this->filterServices($this->serviceData(), $filters),
             'filters' => $filters,
-            'kecamatanList' => config('domisili.kecamatan'),
-            'kategoriList' => config('jasa.kategori'),
+            'kecamatanList' => MasterData::kecamatan(),
+            'kategoriList' => MasterData::kategoriJasa(),
         ]);
     }
     public function service($slug){
@@ -324,7 +326,7 @@ class PageController extends Controller
                 'initials' => collect(preg_split('/\s+/', trim($user->name ?? 'Penyedia')))->map(fn (string $kata) => Str::upper(Str::substr($kata, 0, 1)))->take(2)->implode(''),
                 'name' => $profil->nama_profil,
                 'district' => $user->domisili ?? '-',
-                'category' => collect($profil->kategori ?? [])->map(fn (string $nilai) => config('jasa.kategori.'.$nilai, $nilai))->implode(', '),
+                'category' => collect($profil->kategori ?? [])->map(fn (string $nilai) => MasterData::labelKategori(MasterKategori::GRUP_JASA, $nilai))->implode(', '),
                 'kategori' => array_values($profil->kategori ?? []),
                 'description' => $profil->deskripsi ?? '',
                 'price' => 'Rp'.number_format($profil->tarif, 0, ',', '.'),
@@ -351,7 +353,7 @@ class PageController extends Controller
 
             $filters = $request->validate([
                 'q' => ['sometimes', 'nullable', 'string', 'max:100'],
-                'kecamatan' => ['sometimes', 'nullable', 'string', Rule::in(config('domisili.kecamatan'))],
+                'kecamatan' => ['sometimes', 'nullable', 'string', Rule::in(MasterData::kecamatan())],
                 'metode' => ['sometimes', 'nullable', 'string', Rule::in(array_keys(config('lowongan.metode')))],
                 'pendidikan' => ['sometimes', 'nullable', 'string', Rule::in(array_keys(config('lowongan.pendidikan')))],
                 'gaji_min' => ['sometimes', 'nullable', 'numeric', 'min:0'],
@@ -374,7 +376,7 @@ class PageController extends Controller
                 'jobs' => $this->filterJobs($jobs, $filters)->all(),
                 'type' => $type,
                 'filters' => $filters,
-                'kecamatanList' => config('domisili.kecamatan'),
+                'kecamatanList' => MasterData::kecamatan(),
                 'metodeList' => config('lowongan.metode'),
                 'pendidikanList' => config('lowongan.pendidikan'),
             ]);
@@ -382,10 +384,10 @@ class PageController extends Controller
 
         $filters = $request->validate([
             'q' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'kecamatan' => ['sometimes', 'nullable', 'string', Rule::in(config('domisili.kecamatan'))],
+            'kecamatan' => ['sometimes', 'nullable', 'string', Rule::in(MasterData::kecamatan())],
             'kategori' => ['sometimes', 'nullable', 'string', Rule::in(array_keys(config('lowongan.kategori')))],
             'metode' => ['sometimes', 'nullable', 'string', Rule::in(array_keys(config('lowongan.metode')))],
-            'jenis' => ['sometimes', 'nullable', 'string', Rule::in(array_keys(config('lowongan.jenis')))],
+            'jenis' => ['sometimes', 'nullable', 'string', Rule::in(array_keys(MasterData::jenisLowongan()))],
             'gaji_min' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'gaji_max' => ['sometimes', 'nullable', 'numeric', 'min:0'],
         ]);
@@ -406,15 +408,19 @@ class PageController extends Controller
             'jobs' => $this->filterJobs($jobs->whereIn('type', ['Freelance', 'Part Time']), $filters)->all(),
             'type' => $type,
             'filters' => $filters,
-            'kecamatanList' => config('domisili.kecamatan'),
+            'kecamatanList' => MasterData::kecamatan(),
             'kategoriList' => collect(config('lowongan.kategori'))->only(['Freelance', 'Part Time'])->all(),
             'metodeList' => config('lowongan.metode'),
-            'jenisList' => collect(config('lowongan.jenis'))->map(fn (array $info) => $info['label'])->all(),
+            'jenisList' => collect(MasterData::jenisLowongan())->map(fn (array $info) => $info['label'])->all(),
         ]);
     }
     public function job($slug){
         $lowongan = Lowongan::with('user')->where('slug', $slug)->first();
-        $job = $lowongan ? $lowongan->dataKartu() : collect($this->jobsData())->firstWhere('slug', $slug);
+        abort_if($lowongan?->dinonaktifkanOlehAdmin(), 404);
+
+        $job = ($lowongan && in_array($lowongan->status, [Lowongan::STATUS_AKTIF, Lowongan::STATUS_DITUTUP], true))
+            ? $lowongan->dataKartu()
+            : collect($this->jobsData())->firstWhere('slug', $slug);
         abort_unless($job, 404);
 
         $lamaranSaya = null;

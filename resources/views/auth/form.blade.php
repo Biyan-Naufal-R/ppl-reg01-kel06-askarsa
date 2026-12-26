@@ -52,7 +52,7 @@
                 <div>
                     <label class="field-label" for="domisili">Domisili / kecamatan *</label>
                     <select id="domisili" name="domisili" class="field" required>
-                        @foreach (config('domisili.kecamatan') as $kecamatan)
+                        @foreach (\App\Support\MasterData::kecamatan() as $kecamatan)
                             <option value="{{ $kecamatan }}" @selected(old('domisili') === $kecamatan)>{{ $kecamatan }}</option>
                         @endforeach
                     </select>

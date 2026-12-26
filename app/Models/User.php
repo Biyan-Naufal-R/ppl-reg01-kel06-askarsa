@@ -24,6 +24,7 @@ class User extends Authenticatable
         'name',
         'email',
         'role',
+        'aktif',
         'domisili',
         'password',
     ];
@@ -48,7 +49,19 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'aktif' => 'boolean',
         ];
+    }
+
+    public function isAdmin(): bool
+    {
+        return (string) ($this->role ?? '') === 'admin';
+    }
+
+    /** Riwayat tindakan moderasi yang dilakukan akun ini. */
+    public function moderasiLogs(): HasMany
+    {
+        return $this->hasMany(ModerasiLog::class, 'admin_id');
     }
 
     public function profilJasa(): HasOne

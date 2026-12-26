@@ -83,7 +83,7 @@
                 <div>
                     <label class="field-label" for="domisili">Domisili / kecamatan</label>
                     <select class="field" id="domisili" name="domisili" required>
-                        @foreach (config('domisili.kecamatan') as $kecamatan)
+                        @foreach (\App\Support\MasterData::kecamatan() as $kecamatan)
                             <option value="{{ $kecamatan }}" @selected(old('domisili', $user->domisili) === $kecamatan)>{{ $kecamatan }}</option>
                         @endforeach
                     </select>
@@ -142,7 +142,7 @@
                     <div class="mt-5">
                         <span class="field-label">Kategori Bantuan</span>
                         <div class="flex flex-wrap gap-2">
-                            @foreach (config('jasa.kategori') as $nilai => $label)
+                            @foreach (\App\Support\MasterData::kategoriJasa() as $nilai => $label)
                                 <label class="cursor-pointer">
                                     <input class="peer sr-only" type="checkbox" name="kategori[]" value="{{ $nilai }}" @checked(in_array($nilai, $kategoriTerpilih))>
                                     <span class="inline-flex rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-askarsa-ink transition hover:border-askarsa peer-checked:border-askarsa peer-checked:bg-askarsa peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-askarsa/30">{{ $label }}</span>

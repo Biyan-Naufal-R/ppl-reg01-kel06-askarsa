@@ -43,7 +43,7 @@
                         <label class="field-label" for="domisili_pemesan">Domisili</label>
                         <select class="field" id="domisili_pemesan" name="domisili_pemesan" required>
                             <option value="">Pilih domisili</option>
-                            @foreach (config('domisili.kecamatan') as $kecamatan)
+                            @foreach (\App\Support\MasterData::kecamatan() as $kecamatan)
                                 <option value="{{ $kecamatan }}" @selected(old('domisili_pemesan', auth()->user()->domisili) === $kecamatan)>{{ $kecamatan }}</option>
                             @endforeach
                         </select>

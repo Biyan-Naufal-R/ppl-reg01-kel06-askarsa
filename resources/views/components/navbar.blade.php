@@ -22,6 +22,9 @@
             <a href="{{ route('services.index') }}">Jasa Minta Tolong</a>
             <a href="{{ route('jobs.freelance') }}">Freelance</a>
             <a href="{{ route('jobs.fulltime') }}">Full-Time</a>
+            @if (auth()->check() && auth()->user()->isAdmin())
+                <a href="{{ route('admin.dashboard') }}">Dashboard Admin</a>
+            @endif
         </nav>
 
         <div class="flex items-center gap-3">
@@ -107,6 +110,9 @@
                         <div class="p-2 text-sm">
                             <a class="block rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('dashboard.profile') }}">Profil saya</a>
                             <a class="block rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('dashboard.edit-profile') }}">Edit profil / akun</a>
+                            @if (auth()->user()->isAdmin())
+                                <a class="block rounded-lg px-3 py-2 font-semibold text-askarsa hover:bg-slate-50" href="{{ route('admin.dashboard') }}">Dashboard Admin</a>
+                            @endif
                             <a class="block rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('dashboard.reports') }}">Laporan saya</a>
                             <form method="post" action="{{ route('logout') }}">
                                 @csrf
@@ -130,6 +136,9 @@
         <a class="block" href="{{ route('jobs.freelance') }}">Freelance</a>
         <a class="block" href="{{ route('jobs.fulltime') }}">Full-Time</a>
         @auth
+            @if (auth()->user()->isAdmin())
+                <a class="block font-bold text-askarsa" href="{{ route('admin.dashboard') }}">Dashboard Admin</a>
+            @endif
             <a class="block" href="{{ route('dashboard.profile') }}">Profil saya</a>
             <a class="block" href="{{ route('dashboard.edit-profile') }}">Edit profil / akun</a>
             <a class="block" href="{{ route('dashboard.reports') }}">Laporan saya</a>

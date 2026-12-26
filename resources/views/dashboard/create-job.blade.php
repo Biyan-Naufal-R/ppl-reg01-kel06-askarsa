@@ -40,7 +40,7 @@
                     <label class="field-label mt-5" for="jenis">Kategori pekerjaan *</label>
                     <select class="field @error('jenis') !border-red-400 @enderror" id="jenis" name="jenis" @if(! $fullTime) required @endif>
                         <option value="">Pilih kategori pekerjaan</option>
-                        @foreach(config('lowongan.jenis') as $nilai => $info)
+                        @foreach(\App\Support\MasterData::jenisLowongan() as $nilai => $info)
                             <option value="{{ $nilai }}" @selected(old('jenis', $lowongan->jenis ?? '') === $nilai)>{{ $info['label'] }}</option>
                         @endforeach
                     </select>
@@ -95,7 +95,7 @@
                         <label class="field-label" for="kecamatan">Kecamatan *</label>
                         <select class="field @error('kecamatan') !border-red-400 @enderror" id="kecamatan" name="kecamatan" required>
                             <option value="">Pilih kecamatan</option>
-                            @foreach(config('domisili.kecamatan') as $kecamatan)
+                            @foreach(\App\Support\MasterData::kecamatan() as $kecamatan)
                                 <option value="{{ $kecamatan }}" @selected(old('kecamatan', $lowongan->kecamatan ?? '') === $kecamatan)>{{ $kecamatan }}</option>
                             @endforeach
                         </select>

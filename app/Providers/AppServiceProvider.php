@@ -9,6 +9,7 @@ use App\Models\Pesanan;
 use App\Models\ProfilJasa;
 use App\Policies\LamaranPolicy;
 use App\Policies\LaporanPolicy;
+use App\Policies\UserPolicy;
 use App\Policies\LowonganPolicy;
 use App\Policies\PesananPolicy;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -34,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Lowongan::class, LowonganPolicy::class);
         Gate::policy(Lamaran::class, LamaranPolicy::class);
         Gate::policy(Laporan::class, LaporanPolicy::class);
+        Gate::policy(User::class, UserPolicy::class);
 
         Relation::morphMap([
             'profil_jasa' => ProfilJasa::class,

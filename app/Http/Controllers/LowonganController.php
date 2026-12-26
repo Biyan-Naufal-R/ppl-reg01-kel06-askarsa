@@ -82,6 +82,9 @@ class LowonganController extends Controller
     public function update(StoreLowonganRequest $request, Lowongan $lowongan): RedirectResponse
     {
         $this->authorize('update', $lowongan);
+        if ($guard = $this->guardModerasi($lowongan)) {
+            return $guard;
+        }
         $data = $request->validated();
         $gaji = (int) $data['bayaran'];
 
@@ -110,6 +113,9 @@ class LowonganController extends Controller
     public function toggleStatus(Request $request, Lowongan $lowongan): RedirectResponse
     {
         $this->authorize('toggleStatus', $lowongan);
+        if ($guard = $this->guardModerasi($lowongan)) {
+            return $guard;
+        }
 
         $lowongan->update([
             'status' => $lowongan->status === Lowongan::STATUS_NONAKTIF ? Lowongan::STATUS_AKTIF : Lowongan::STATUS_NONAKTIF,
@@ -121,11 +127,25 @@ class LowonganController extends Controller
     public function tutup(Request $request, Lowongan $lowongan): RedirectResponse
     {
         $this->authorize('tutup', $lowongan);
+        if ($guard = $this->guardModerasi($lowongan)) {
+            return $guard;
+        }
 
         $lowongan->update([
             'status' => $lowongan->status === Lowongan::STATUS_DITUTUP ? Lowongan::STATUS_AKTIF : Lowongan::STATUS_DITUTUP,
         ]);
 
         return back()->with('sukses', 'Status lamaran lowongan diperbarui.');
+    }
+
+    private function guardModerasi(Lowongan $lowongan): ?RedirectResponse
+    {
+        if ($lowongan->dinonaktifkanOlehAdmin()) {
+            return back()->withErrors([
+                'lowongan' => 'Lowongan ini telah dinonaktifkan oleh administrator dan tidak dapat diubah atau diaktifkan kembali.',
+            ]);
+        }
+
+        return null;
     }
 }

@@ -74,7 +74,7 @@
                     </div>
                     <div>
                         <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Kategori bantuan</dt>
-                        <dd class="mt-1 font-medium">{{ collect($user->profilJasa->kategori ?? [])->map(fn (string $kategori) => config('jasa.kategori.'.$kategori, $kategori))->implode(', ') ?: '-' }}</dd>
+                        <dd class="mt-1 font-medium">{{ collect($user->profilJasa->kategori ?? [])->map(fn (string $kategori) => \App\Support\MasterData::labelKategori(\App\Models\MasterKategori::GRUP_JASA, $kategori))->implode(', ') ?: '-' }}</dd>
                     </div>
                 </dl>
             </div>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreLaporanRequest;
+use App\Http\Requests\UpdateStatusLaporanRequest;
 use App\Models\Laporan;
 use App\Models\Lowongan;
 use App\Models\ProfilJasa;
@@ -115,13 +116,11 @@ class LaporanController extends Controller
     }
 
     /** Perubahan status oleh admin: transaksi aman + notifikasi hanya saat transisi nyata. */
-    public function updateStatus(Request $request, Laporan $laporan): RedirectResponse
+    public function updateStatus(UpdateStatusLaporanRequest $request, Laporan $laporan): RedirectResponse
     {
         $this->authorize('updateStatus', $laporan);
 
-        $data = $request->validate([
-            'status' => ['required', 'string', Rule::in(array_keys(config('laporan.status', [])))],
-        ]);
+        $data = $request->validated();
 
         DB::transaction(function () use ($laporan, $data): void {
             $terkunci = Laporan::whereKey($laporan->id)->lockForUpdate()->firstOrFail();
