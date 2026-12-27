@@ -44,7 +44,12 @@
                         </td>
                         <td class="p-3">{{ $item->kategori }} • {{ config('lowongan.metode.'.$item->metode, $item->metode) }}</td>
                         <td class="p-3">{{ $item->kecamatan }}</td>
-                        <td class="p-3"><span class="inline-flex rounded-md px-2.5 py-1 text-[11px] font-semibold {{ $statusClass[$item->status] ?? 'bg-slate-100 text-slate-600' }}">{{ $statusLabel[$item->status] ?? $item->status }}</span></td>
+                        <td class="p-3">
+                            @php
+                                $batasLewat = $item->status === \App\Models\Lowongan::STATUS_AKTIF && ! $item->batasLamaranMasihBerlaku();
+                            @endphp
+                            <span class="inline-flex rounded-md px-2.5 py-1 text-[11px] font-semibold {{ $batasLewat ? 'bg-amber-50 text-amber-800' : ($statusClass[$item->status] ?? 'bg-slate-100 text-slate-600') }}">{{ $batasLewat ? 'Batas lewat' : ($statusLabel[$item->status] ?? $item->status) }}</span>
+                        </td>
                         <td class="p-3">
                             <div class="flex flex-wrap gap-2 text-xs font-semibold">
                                 <a class="text-askarsa" href="{{ route('jobs.show', $item->slug) }}">Detail →</a>

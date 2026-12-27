@@ -178,7 +178,7 @@ class PageController extends Controller
         ], $this->contohLowonganPartTime());
 
         $db = Lowongan::query()
-            ->tampilDiKatalog()
+            ->terbuka()
             ->latest()
             ->get()
             ->map(fn (Lowongan $l) => $l->dataKartu())
