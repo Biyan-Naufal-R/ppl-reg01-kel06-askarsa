@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
 
 class AccountController extends Controller
 {
@@ -136,6 +137,18 @@ class AccountController extends Controller
 
         return redirect()->route('dashboard.edit-profile')
             ->with('status', 'Foto profil berhasil diperbarui.');
+    }
+
+    /** Sajikan foto profil langsung dari disk publik agar tidak bergantung pada symlink public/storage. */
+    public function showProfilePhoto(Request $request): Response
+    {
+        $path = $request->user()->profile_photo_path;
+
+        if (! $path || ! Storage::disk('public')->exists($path)) {
+            abort(404);
+        }
+
+        return Storage::disk('public')->response($path, null, ['Cache-Control' => 'public, max-age=86400']);
     }
 
     public function destroyProfilePhoto(Request $request): RedirectResponse

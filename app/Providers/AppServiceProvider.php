@@ -12,8 +12,10 @@ use App\Policies\LaporanPolicy;
 use App\Policies\UserPolicy;
 use App\Policies\LowonganPolicy;
 use App\Policies\PesananPolicy;
+use App\View\Composers\ActivitySidebarComposer;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -41,5 +43,7 @@ class AppServiceProvider extends ServiceProvider
             'profil_jasa' => ProfilJasa::class,
             'lowongan' => Lowongan::class,
         ]);
+
+        View::composer('components.activity-sidebar', ActivitySidebarComposer::class);
     }
 }

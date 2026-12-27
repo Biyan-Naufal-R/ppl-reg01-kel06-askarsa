@@ -535,8 +535,7 @@ class ProfileTest extends TestCase
         $this->get(route('dashboard.edit-profile'))
             ->assertOk()
             ->assertSee('Ganti foto')
-            ->assertSee($firstPhotoPath)
-            ->assertSee('src="'.asset('storage/'.$firstPhotoPath).'"', false);
+            ->assertSee('src="'.$user->fresh()->urlFotoProfil().'"', false);
         $this->get(route('dashboard.profile'))
             ->assertOk()
             ->assertSee('alt="Foto profil '.e($user->name).'"', false);
@@ -559,6 +558,73 @@ class ProfileTest extends TestCase
             ->assertOk()
             ->assertSee('Tambah foto')
             ->assertDontSee('Hapus foto');
+    }
+
+    public function test_foto_profil_dilayani_dari_disk_publik_dan_jatuh_ke_inisial_bila_berkas_hilang(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create(['name' => 'Clara Olivia']);
+        $gambar = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0l8AAAAASUVORK5CYII=',
+            true
+        );
+        $this->assertIsString($gambar);
+
+        $this->actingAs($user)
+            ->post(route('dashboard.profile.photo.update'), [
+                'profile_photo' => UploadedFile::fake()->createWithContent('foto.png', $gambar),
+            ])
+            ->assertRedirect(route('dashboard.edit-profile'));
+
+        $url = $user->fresh()->urlFotoProfil();
+        $this->assertNotNull($url);
+        $this->assertStringStartsWith(route('dashboard.profile.photo').'?v=', $url);
+
+        $this->actingAs($user)->get($url)
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png');
+
+        foreach ([route('dashboard.profile'), route('dashboard.edit-profile'), route('home')] as $halaman) {
+            $this->actingAs($user)->get($halaman)
+                ->assertOk()
+                ->assertSee('src="'.$url.'"', false);
+        }
+
+        Storage::disk('public')->delete($user->fresh()->profile_photo_path);
+
+        $this->actingAs($user)->get(route('dashboard.profile.photo'))->assertNotFound();
+        $this->actingAs($user)->get(route('dashboard.profile'))
+            ->assertOk()
+            ->assertDontSee('Foto profil '.$user->name, false)
+            ->assertSee('C', false);
+        $this->actingAs($user)->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('src="'.$url.'"', false);
+    }
+
+    public function test_user_tanpa_foto_menampilkan_inisial_nama(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create(['name' => 'Budi Santoso', 'profile_photo_path' => null]);
+
+        $this->actingAs($user)
+            ->get(route('dashboard.profile'))
+            ->assertOk()
+            ->assertDontSee('<img class="size-14', false)
+            ->assertSee('B', false);
+
+        $this->actingAs($user)
+            ->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('<img class="size-9', false)
+            ->assertSee('B', false);
+
+        $this->actingAs($user)->get(route('dashboard.profile.photo'))->assertNotFound();
+    }
+
+    public function test_tamu_tidak_bisa_mengakses_route_foto_profil(): void
+    {
+        $this->get(route('dashboard.profile.photo'))->assertRedirect(route('login'));
     }
 
     public function test_profile_photo_upload_rejects_non_image_files(): void

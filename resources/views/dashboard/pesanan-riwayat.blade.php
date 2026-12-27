@@ -37,6 +37,7 @@
                     <div><span class="text-slate-400">Jadwal</span><p class="font-medium text-askarsa-ink">{{ $item->tanggal_mulai?->translatedFormat('d M Y') ?? '-' }}{{ $item->perkiraan_durasi ? ', '.$item->perkiraan_durasi : '' }}</p></div>
                     <div><span class="text-slate-400">Total</span><p class="font-medium text-askarsa-ink">Rp {{ number_format($item->harga, 0, ',', '.') }}</p></div>
                 </div>
+                <p class="mt-3 text-xs text-slate-500">Jenis Bantuan: {{ collect($item->jenis_bantuan ?? [])->map(fn($k) => \App\Support\MasterData::labelKategori(\App\Models\MasterKategori::GRUP_JASA, $k))->implode(', ') ?: '-' }}</p>
                 <div class="mt-4 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
                     <a href="{{ route('pesanan.show', $item) }}" class="btn-outline !px-4 !py-2 !text-sm">Lihat Detail</a>
                     @if ($selesai)

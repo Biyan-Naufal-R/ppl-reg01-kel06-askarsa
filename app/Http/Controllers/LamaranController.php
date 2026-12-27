@@ -153,25 +153,22 @@ class LamaranController extends Controller
     public function proses(Request $request, Lamaran $lamaran): RedirectResponse
     {
         $this->authorize('proses', $lamaran);
-        $this->ubahStatus($lamaran, Lamaran::STATUS_DIPROSES);
 
-        return back()->with('sukses', 'Lamaran ditandai sedang diproses.');
+        return $this->ubahStatus($lamaran, Lamaran::STATUS_DIPROSES, 'Lamaran ditandai sedang diproses.');
     }
 
     public function terima(Request $request, Lamaran $lamaran): RedirectResponse
     {
         $this->authorize('terima', $lamaran);
-        $this->ubahStatus($lamaran, Lamaran::STATUS_DITERIMA);
 
-        return back()->with('sukses', 'Lamaran telah diterima.');
+        return $this->ubahStatus($lamaran, Lamaran::STATUS_DITERIMA, 'Lamaran telah diterima.');
     }
 
     public function tolak(Request $request, Lamaran $lamaran): RedirectResponse
     {
         $this->authorize('tolak', $lamaran);
-        $this->ubahStatus($lamaran, Lamaran::STATUS_DITOLAK);
 
-        return back()->with('sukses', 'Lamaran telah ditolak.');
+        return $this->ubahStatus($lamaran, Lamaran::STATUS_DITOLAK, 'Lamaran telah ditolak.');
     }
 
     private function lowonganDariSlug(string $slug): Lowongan
@@ -213,19 +210,22 @@ class LamaranController extends Controller
         return null;
     }
 
-    private function ubahStatus(Lamaran $lamaran, string $status): void
+    private function ubahStatus(Lamaran $lamaran, string $status, string $pesanSukses): RedirectResponse
     {
-        $statusSebelumnya = (string) $lamaran->status;
-
-        if ($statusSebelumnya === $status) {
-            return;
-        }
-
-        DB::transaction(function () use ($lamaran, $status, $statusSebelumnya): void {
+        $pesanError = DB::transaction(function () use ($lamaran, $status): ?string {
             $terkunci = Lamaran::whereKey($lamaran->id)->lockForUpdate()->firstOrFail();
+            $statusSebelumnya = (string) $terkunci->status;
 
-            if ((string) $terkunci->status !== $statusSebelumnya) {
-                return;
+            if ($statusSebelumnya === $status) {
+                return 'Status lamaran sudah diperbarui.';
+            }
+
+            if (! $terkunci->bisaTransisiKe($status)) {
+                $label = Lamaran::labelStatus()[$statusSebelumnya] ?? $statusSebelumnya;
+
+                return $terkunci->adalahStatusAkhir()
+                    ? "Lamaran sudah berstatus {$label} dan tidak dapat diubah lagi."
+                    : "Perubahan status dari {$label} tidak diizinkan.";
             }
 
             $terkunci->update([
@@ -238,7 +238,15 @@ class LamaranController extends Controller
                 $statusSebelumnya,
                 $status,
             ));
+
+            return null;
         });
+
+        if ($pesanError !== null) {
+            return back()->withErrors(['status' => $pesanError]);
+        }
+
+        return back()->with('sukses', $pesanSukses);
     }
 
     private function hapusCv(?string $path): void

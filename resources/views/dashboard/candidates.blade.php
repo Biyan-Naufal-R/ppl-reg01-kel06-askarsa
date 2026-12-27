@@ -6,6 +6,10 @@
     <h1 class="mt-3 text-4xl font-black text-askarsa-ink">Pelamar Masuk</h1>
     <p class="mt-2 text-sm text-slate-500">Tinjau lamaran yang masuk ke lowongan Anda.</p>
 
+    @if($errors->has('status'))
+        <div class="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">{{ $errors->first('status') }}</div>
+    @endif
+
     <div class="card mt-6 overflow-x-auto">
         <form method="GET" class="flex flex-wrap items-end gap-4">
             <div class="min-w-56 flex-1">
@@ -44,14 +48,17 @@
                         <td class="p-3"><a class="text-xs font-semibold text-askarsa" href="{{ route('lamaran.cv', $lamaran) }}">Lihat CV</a></td>
                         <td class="p-3">
                             <div class="flex flex-wrap gap-2 text-xs font-semibold">
-                                @if($lamaran->status !== 'diproses')
+                                @if($lamaran->bisaTransisiKe(\App\Models\Lamaran::STATUS_DIPROSES))
                                     <form method="POST" action="{{ route('lamaran.proses', $lamaran) }}">@csrf<button class="text-sky-700 hover:underline">Proses</button></form>
                                 @endif
-                                @if($lamaran->status !== 'diterima')
-                                    <form method="POST" action="{{ route('lamaran.terima', $lamaran) }}">@csrf<button class="text-emerald-700 hover:underline">Terima</button></form>
+                                @if($lamaran->bisaTransisiKe(\App\Models\Lamaran::STATUS_DITERIMA))
+                                    <form method="POST" action="{{ route('lamaran.terima', $lamaran) }}" onsubmit="return confirm('Terima lamaran ini? Status tidak dapat diubah lagi setelah diterima.');">@csrf<button class="text-emerald-700 hover:underline">Terima</button></form>
                                 @endif
-                                @if($lamaran->status !== 'ditolak')
-                                    <form method="POST" action="{{ route('lamaran.tolak', $lamaran) }}">@csrf<button class="text-rose-700 hover:underline">Tolak</button></form>
+                                @if($lamaran->bisaTransisiKe(\App\Models\Lamaran::STATUS_DITOLAK))
+                                    <form method="POST" action="{{ route('lamaran.tolak', $lamaran) }}" onsubmit="return confirm('Tolak lamaran ini? Status tidak dapat diubah lagi setelah ditolak.');">@csrf<button class="text-rose-700 hover:underline">Tolak</button></form>
+                                @endif
+                                @if($lamaran->adalahStatusAkhir())
+                                    <span class="text-slate-400">Selesai</span>
                                 @endif
                             </div>
                         </td>

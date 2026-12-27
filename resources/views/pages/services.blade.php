@@ -71,7 +71,11 @@
             @forelse ($services as $service)
                 @include('components.service-card',['service'=>$service])
             @empty
-                <p class="text-sm text-slate-500 md:col-span-2">Tidak ada profil jasa yang cocok dengan filter ini. Coba ubah atau reset filter.</p>
+                <div class="card flex flex-col items-center justify-center gap-3 p-10 text-center md:col-span-2">
+                    <p class="text-sm font-semibold text-askarsa-ink">Tidak ada profil jasa yang cocok dengan filter ini.</p>
+                    <p class="text-xs text-slate-500">Coba ubah kata kunci atau reset filter untuk melihat semua profil jasa.</p>
+                    <a class="btn-outline" href="{{ route('services.index') }}">Reset filter</a>
+                </div>
             @endforelse
         </div>
         <p class="mt-6 text-sm text-slate-500">Menampilkan {{ count($services) }} profil jasa</p>

@@ -51,6 +51,7 @@ class AdminModerasiTest extends TestCase
             'nomor_telepon' => '081234567890',
             'email_pemesan' => 'pemesan@example.com',
             'domisili_pemesan' => 'Sokaraja',
+            'kategori' => $penyedia->profilJasa?->kategori ?? ['antar-jemput'],
             'titik_ambil' => 'Jl. Mawar No. 1',
             'titik_antar' => 'Jl. Melati No. 2',
             'tanggal_mulai' => now()->addDay()->toDateString(),

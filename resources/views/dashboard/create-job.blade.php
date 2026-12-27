@@ -4,7 +4,11 @@
 @php
     $isEdit = (bool) $lowongan;
     $action = $isEdit ? route('dashboard.create-job.update', $lowongan) : route('dashboard.create-job.store');
-    $kategoriDipilih = old('kategori', $lowongan->kategori ?? 'Freelance');
+    $kategoriPermintaan = request('kategori');
+    $kategoriAwal = in_array($kategoriPermintaan, array_keys(config('lowongan.kategori')), true)
+        ? $kategoriPermintaan
+        : ($lowongan->kategori ?? 'Freelance');
+    $kategoriDipilih = old('kategori', $kategoriAwal);
     $fullTime = $kategoriDipilih === 'Full-Time';
 @endphp
 <section class="container-app py-10">

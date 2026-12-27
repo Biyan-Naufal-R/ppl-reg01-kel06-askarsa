@@ -30,7 +30,7 @@
                                     <p class="font-semibold">{{ $user->name }}</p>
                                     <p class="text-xs text-slate-400">{{ $user->email }}</p>
                                 </td>
-                                <td class="p-3 text-xs uppercase">{{ $user->role }}</td>
+                                <td class="p-3 text-xs">{{ $user->role }}</td>
                                 <td class="p-3">
                                     <span class="pill {{ $user->aktif ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700' }}">
                                         {{ $user->aktif ? 'Aktif' : 'Nonaktif' }}

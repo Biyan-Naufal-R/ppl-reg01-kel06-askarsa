@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 
 class User extends Authenticatable
 {
@@ -88,5 +89,21 @@ class User extends Authenticatable
     public function punyaJasaAktif(): bool
     {
         return (bool) $this->profilJasa?->aktif;
+    }
+
+    /** Foto profil hanya dianggap ada bila path terisi dan berkasnya masih tersedia di disk publik. */
+    public function punyaFotoProfil(): bool
+    {
+        return filled($this->profile_photo_path)
+            && Storage::disk('public')->exists($this->profile_photo_path);
+    }
+
+    public function urlFotoProfil(): ?string
+    {
+        if (! $this->punyaFotoProfil()) {
+            return null;
+        }
+
+        return route('dashboard.profile.photo').'?v='.($this->updated_at?->timestamp ?? 0);
     }
 }

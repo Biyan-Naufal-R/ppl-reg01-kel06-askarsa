@@ -19,6 +19,12 @@ class Pesanan extends Model
     public const STATUS_DITOLAK = 'ditolak';
     public const STATUS_DIBATALKAN = 'dibatalkan';
 
+    /** Kategori yang membutuhkan titik ambil + titik antar. */
+    public const KATEGORI_DUA_TITIK = ['antar-jemput', 'titip-beli', 'antar-barang'];
+
+    /** Kategori yang hanya membutuhkan satu alamat layanan. */
+    public const KATEGORI_SATU_TITIK = ['temani', 'bantuan-rumah', 'perbaikan'];
+
     protected $fillable = [
         'pelanggan_id',
         'penyedia_id',
@@ -80,6 +86,12 @@ class Pesanan extends Model
             self::STATUS_SELESAI,
             self::STATUS_DITOLAK,
         ]);
+    }
+
+    /** Apakah salah satu kategori pilihan memerlukan titik antar? */
+    public static function butuhTitikAntar(array $kategori): bool
+    {
+        return count(array_intersect($kategori, self::KATEGORI_DUA_TITIK)) > 0;
     }
 
     public function bisaDiterima(): bool
