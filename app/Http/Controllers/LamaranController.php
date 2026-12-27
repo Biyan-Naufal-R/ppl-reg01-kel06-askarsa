@@ -161,7 +161,7 @@ class LamaranController extends Controller
     {
         $this->authorize('terima', $lamaran);
 
-        return $this->ubahStatus($lamaran, Lamaran::STATUS_DITERIMA, 'Lamaran telah diterima.');
+        return $this->ubahStatus($lamaran, Lamaran::STATUS_DITERIMA, 'Lamaran telah diterima. Rekrutmen lowongan ditutup.');
     }
 
     public function tolak(Request $request, Lamaran $lamaran): RedirectResponse
@@ -232,6 +232,14 @@ class LamaranController extends Controller
                 'status' => $status,
                 'direspon_at' => now(),
             ]);
+
+            // PBI-040: menerima kandidat menutup rekrutmen otomatis memakai logika PBI-028.
+            if ($status === Lamaran::STATUS_DITERIMA) {
+                $lowongan = Lowongan::whereKey($terkunci->lowongan_id)->lockForUpdate()->firstOrFail();
+                if ($lowongan->status === Lowongan::STATUS_AKTIF) {
+                    $lowongan->tutupRekrutmen();
+                }
+            }
 
             $terkunci->user?->notify(new LamaranDirespon(
                 $terkunci->fresh(['lowongan']),

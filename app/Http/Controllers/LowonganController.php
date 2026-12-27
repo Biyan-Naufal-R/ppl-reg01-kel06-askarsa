@@ -33,7 +33,7 @@ class LowonganController extends Controller
             'q' => $q,
             'status' => $status,
             'total' => Lowongan::where('user_id', $request->user()->id)->count(),
-            'aktif' => Lowongan::where('user_id', $request->user()->id)->where('status', Lowongan::STATUS_AKTIF)->count(),
+            'aktif' => Lowongan::where('user_id', $request->user()->id)->terbuka()->count(),
         ]);
     }
 
@@ -117,8 +117,13 @@ class LowonganController extends Controller
             return $guard;
         }
 
+        $akanDiaktifkan = $lowongan->status === Lowongan::STATUS_NONAKTIF;
+        if ($akanDiaktifkan && ! $lowongan->batasLamaranMasihBerlaku()) {
+            return back()->withErrors(['batas_lamaran' => Lowongan::PESAN_BATAS_LAMARAN]);
+        }
+
         $lowongan->update([
-            'status' => $lowongan->status === Lowongan::STATUS_NONAKTIF ? Lowongan::STATUS_AKTIF : Lowongan::STATUS_NONAKTIF,
+            'status' => $akanDiaktifkan ? Lowongan::STATUS_AKTIF : Lowongan::STATUS_NONAKTIF,
         ]);
 
         return back()->with('sukses', 'Status lowongan diperbarui.');
@@ -131,9 +136,13 @@ class LowonganController extends Controller
             return $guard;
         }
 
-        $lowongan->update([
-            'status' => $lowongan->status === Lowongan::STATUS_DITUTUP ? Lowongan::STATUS_AKTIF : Lowongan::STATUS_DITUTUP,
-        ]);
+        if ($lowongan->status === Lowongan::STATUS_DITUTUP) {
+            if (! $lowongan->bukaRekrutmen()) {
+                return back()->withErrors(['batas_lamaran' => Lowongan::PESAN_BATAS_LAMARAN]);
+            }
+        } else {
+            $lowongan->tutupRekrutmen();
+        }
 
         return back()->with('sukses', 'Status lamaran lowongan diperbarui.');
     }

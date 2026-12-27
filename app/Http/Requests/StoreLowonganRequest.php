@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Lowongan;
 use App\Support\MasterData;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -44,7 +45,7 @@ class StoreLowonganRequest extends FormRequest
             'durasi' => [Rule::excludeIf($fullTime), 'required', 'string', 'max:80'],
             'pendidikan_minimum' => [Rule::excludeIf(! $fullTime), 'required', 'string', Rule::in(array_keys(config('lowongan.pendidikan')))],
             'jurusan' => [Rule::excludeIf(! $fullTime), 'nullable', 'string', 'max:100'],
-            'batas_lamaran' => ['required', 'date', 'after_or_equal:today'],
+            'batas_lamaran' => Lowongan::aturanBatasLamaran(),
             'bayaran' => ['required', 'numeric', 'min:0'],
         ];
     }
@@ -70,7 +71,7 @@ class StoreLowonganRequest extends FormRequest
             'pendidikan_minimum.in' => 'Pendidikan minimum tidak valid.',
             'jurusan.max' => 'Jurusan maksimal 100 karakter.',
             'batas_lamaran.required' => 'Batas lamaran wajib diisi.',
-            'batas_lamaran.after_or_equal' => 'Batas lamaran tidak boleh sebelum hari ini.',
+            'batas_lamaran.after_or_equal' => Lowongan::PESAN_BATAS_LAMARAN,
             'bayaran.required' => $fullTime ? 'Gaji per bulan wajib diisi.' : 'Bayaran proyek wajib diisi.',
             'bayaran.numeric' => $fullTime ? 'Gaji per bulan harus berupa angka.' : 'Bayaran proyek harus berupa angka.',
         ];

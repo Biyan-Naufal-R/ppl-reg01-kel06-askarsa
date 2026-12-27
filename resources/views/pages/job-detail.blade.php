@@ -3,7 +3,7 @@
 @section('content')
 @php
     $db = ! empty($job['lowongan_id']);
-    $status = $job['status'] ?? 'aktif';
+    $status = $job['status_tampilan'] ?? $job['status'] ?? 'aktif';
     $statusLabel = ['aktif' => 'Aktif', 'ditutup' => 'Ditutup', 'nonaktif' => 'Nonaktif'][$status] ?? 'Aktif';
     $statusClass = ['aktif' => 'pill', 'ditutup' => 'pill bg-amber-50 text-amber-800', 'nonaktif' => 'pill bg-slate-100 text-slate-600'][$status] ?? 'pill';
     $dipublikasikan = $job['created_at'] ?? '21 Oktober 2026';
@@ -70,8 +70,10 @@
                     @else
                         <button class="btn-secondary mt-6 w-full cursor-not-allowed opacity-60" disabled>Lamaran Tidak Tersedia</button>
                     @endif
-                @else
+                @elseif($lowongan?->bisaDilamar())
                     <a href="{{ route('login') }}" class="btn-primary mt-6 w-full">Lamar Sekarang</a>
+                @else
+                    <button class="btn-secondary mt-6 w-full cursor-not-allowed opacity-60" disabled>Lamaran Tidak Tersedia</button>
                 @endauth
             @else
                 <a href="{{ route('login') }}" class="btn-primary mt-6 w-full">Lamar Sekarang</a>

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 class Lowongan extends Model
@@ -18,6 +19,9 @@ class Lowongan extends Model
     public const STATUS_AKTIF = 'aktif';
     public const STATUS_DITUTUP = 'ditutup';
     public const STATUS_NONAKTIF = 'nonaktif';
+
+    public const ZONA_WAKTU = 'Asia/Jakarta';
+    public const PESAN_BATAS_LAMARAN = 'Batas lamaran tidak boleh sebelum hari ini.';
 
     protected $fillable = [
         'user_id',
@@ -70,18 +74,66 @@ class Lowongan extends Model
         return $this->hasMany(Lamaran::class);
     }
 
-    /** Lowongan yang masih boleh dilihat publik (nonaktif disembunyikan). */
+    /** Hari ini menurut zona waktu Asia/Jakarta: satu sumber batas akhir hari. */
+    public static function hariIni(): Carbon
+    {
+        return Carbon::today(self::ZONA_WAKTU);
+    }
+
+    /** Aturan tunggal batas lamaran, dipakai saat membuat, mengedit, dan membuka kembali lowongan. */
+    public static function aturanBatasLamaran(): array
+    {
+        return ['required', 'date', 'after_or_equal:'.self::hariIni()->toDateString()];
+    }
+
+    public function batasLamaranMasihBerlaku(): bool
+    {
+        return $this->batas_lamaran->toDateString() >= self::hariIni()->toDateString();
+    }
+
+    /** Satu sumber aturan "terbuka": aktif, tidak dinonaktifkan admin, dan batas belum lewat (WIB). */
+    public function scopeTerbuka(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_AKTIF)
+            ->where('dinonaktifkan_admin', false)
+            ->whereDate('batas_lamaran', '>=', self::hariIni()->toDateString());
+    }
+
+    /** Alias kompatibilitas untuk katalog publik. */
     public function scopeTampilDiKatalog(Builder $query): Builder
     {
-        return $query->whereIn('status', [self::STATUS_AKTIF, self::STATUS_DITUTUP])
-            ->where('dinonaktifkan_admin', false);
+        return $query->terbuka();
     }
 
     public function bisaDilamar(): bool
     {
-        return ! $this->dinonaktifkanOlehAdmin()
-            && $this->status === self::STATUS_AKTIF
-            && $this->batas_lamaran?->toDateString() >= today()->toDateString();
+        return $this->status === self::STATUS_AKTIF
+            && ! $this->dinonaktifkanOlehAdmin()
+            && $this->batasLamaranMasihBerlaku();
+    }
+
+    /** Status tampilan publik: segala kondisi tidak terbuka ditampilkan sebagai "Ditutup". */
+    public function statusTampilan(): string
+    {
+        return $this->bisaDilamar() ? self::STATUS_AKTIF : self::STATUS_DITUTUP;
+    }
+
+    /** Tutup rekrutmen (PBI-028 & PBI-040): satu sumber penulisan status ditutup. */
+    public function tutupRekrutmen(): void
+    {
+        $this->forceFill(['status' => self::STATUS_DITUTUP])->save();
+    }
+
+    /** Buka kembali rekrutmen hanya bila batas lamaran masih berlaku (Asia/Jakarta). */
+    public function bukaRekrutmen(): bool
+    {
+        if (! $this->batasLamaranMasihBerlaku()) {
+            return false;
+        }
+
+        $this->forceFill(['status' => self::STATUS_AKTIF])->save();
+
+        return true;
     }
 
     public static function buatSlug(string $judul): string
@@ -124,6 +176,7 @@ class Lowongan extends Model
             'durasi' => $this->durasi,
             'batas_lamaran' => $this->batas_lamaran?->toDateString(),
             'status' => $this->status,
+            'status_tampilan' => $this->statusTampilan(),
             'bisa_dilamar' => $this->bisaDilamar(),
             'created_at' => $this->created_at?->format('d F Y'),
         ];
