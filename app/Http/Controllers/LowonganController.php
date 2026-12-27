@@ -131,9 +131,11 @@ class LowonganController extends Controller
             return $guard;
         }
 
-        $lowongan->update([
-            'status' => $lowongan->status === Lowongan::STATUS_DITUTUP ? Lowongan::STATUS_AKTIF : Lowongan::STATUS_DITUTUP,
-        ]);
+        if ($lowongan->status === Lowongan::STATUS_DITUTUP) {
+            $lowongan->bukaRekrutmen();
+        } else {
+            $lowongan->tutupRekrutmen();
+        }
 
         return back()->with('sukses', 'Status lamaran lowongan diperbarui.');
     }

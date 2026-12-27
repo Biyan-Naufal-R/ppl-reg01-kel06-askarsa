@@ -84,6 +84,18 @@ class Lowongan extends Model
             && $this->batas_lamaran?->toDateString() >= today()->toDateString();
     }
 
+    /** Tutup rekrutmen (PBI-028 & PBI-040): satu sumber penulisan status ditutup. */
+    public function tutupRekrutmen(): void
+    {
+        $this->forceFill(['status' => self::STATUS_DITUTUP])->save();
+    }
+
+    /** Buka kembali rekrutmen yang sebelumnya ditutup pemilik. */
+    public function bukaRekrutmen(): void
+    {
+        $this->forceFill(['status' => self::STATUS_AKTIF])->save();
+    }
+
     public static function buatSlug(string $judul): string
     {
         $dasar = Str::slug($judul) ?: 'lowongan';
