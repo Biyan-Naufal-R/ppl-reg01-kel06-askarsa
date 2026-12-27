@@ -5,8 +5,8 @@
         : collect();
 @endphp
 <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-    <div class="container-app flex h-16 items-center justify-between">
-        <div class="flex items-center gap-3">
+    <div class="grid h-16 w-full grid-cols-[auto_1fr_auto] items-center gap-4 px-6">
+        <div class="flex items-center gap-3 justify-self-start">
             @auth
                 <button type="button" data-sidebar-toggle aria-controls="activity-sidebar" aria-expanded="true" aria-label="Tampilkan/sembunyikan sidebar" class="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100">
                     <svg class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -17,7 +17,7 @@
             </a>
         </div>
 
-        <nav class="hidden items-center gap-8 text-sm font-medium md:flex">
+        <nav class="hidden items-center justify-center gap-8 text-sm font-medium md:flex">
             <a href="{{ route('home') }}">Beranda</a>
             <a href="{{ route('services.index') }}">Jasa Minta Tolong</a>
             <a href="{{ route('jobs.freelance') }}">Freelance</a>
@@ -27,7 +27,7 @@
             @endif
         </nav>
 
-        <div class="flex items-center gap-3">
+        <div class="flex items-center justify-end gap-3 justify-self-end">
             @auth
                 <div class="relative">
                     <button
@@ -81,8 +81,8 @@
                         aria-expanded="false"
                         aria-label="Menu akun {{ auth()->user()->name }}"
                     >
-                        @if(auth()->user()->profile_photo_path)
-                            <img class="size-9 rounded-full object-cover" src="{{ asset('storage/'.auth()->user()->profile_photo_path) }}" alt="">
+                        @if(auth()->user()->punyaFotoProfil())
+                            <img class="size-9 rounded-full object-cover" src="{{ auth()->user()->urlFotoProfil() }}" alt="Foto profil {{ auth()->user()->name }}">
                         @else
                             <span class="flex size-9 items-center justify-center rounded-full bg-askarsa text-sm font-bold text-white">
                                 {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(auth()->user()->name, 0, 1)) }}
@@ -114,6 +114,7 @@
                                 <a class="block rounded-lg px-3 py-2 font-semibold text-askarsa hover:bg-slate-50" href="{{ route('admin.dashboard') }}">Dashboard Admin</a>
                             @endif
                             <a class="block rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('dashboard.reports') }}">Laporan saya</a>
+                            <a class="block rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('dashboard.applications') }}">Riwayat Lamaran</a>
                             <form method="post" action="{{ route('logout') }}">
                                 @csrf
                                 <button class="w-full rounded-lg px-3 py-2 text-left text-red-700 hover:bg-red-50">Logout</button>
@@ -130,7 +131,7 @@
         </div>
     </div>
 
-    <nav id="mobile-menu" class="container-app hidden space-y-3 pb-4 text-sm md:hidden">
+    <nav id="mobile-menu" class="hidden w-full space-y-3 px-6 pb-4 text-sm md:hidden">
         <a class="block" href="{{ route('home') }}">Beranda</a>
         <a class="block" href="{{ route('services.index') }}">Jasa Minta Tolong</a>
         <a class="block" href="{{ route('jobs.freelance') }}">Freelance</a>
@@ -142,6 +143,7 @@
             <a class="block" href="{{ route('dashboard.profile') }}">Profil saya</a>
             <a class="block" href="{{ route('dashboard.edit-profile') }}">Edit profil / akun</a>
             <a class="block" href="{{ route('dashboard.reports') }}">Laporan saya</a>
+            <a class="block" href="{{ route('dashboard.applications') }}">Riwayat Lamaran</a>
             <form method="post" action="{{ route('logout') }}">
                 @csrf
                 <button class="text-red-700">Logout</button>

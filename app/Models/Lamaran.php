@@ -76,4 +76,25 @@ class Lamaran extends Model
             self::STATUS_DITOLAK => 'border-rose-200 bg-rose-50 text-rose-700',
         ];
     }
+
+    /** @return array<string, list<string>> */
+    public static function transisiStatus(): array
+    {
+        return [
+            self::STATUS_MENUNGGU => [self::STATUS_DIPROSES, self::STATUS_DITOLAK],
+            self::STATUS_DIPROSES => [self::STATUS_DITERIMA, self::STATUS_DITOLAK],
+            self::STATUS_DITERIMA => [],
+            self::STATUS_DITOLAK => [],
+        ];
+    }
+
+    public function bisaTransisiKe(string $status): bool
+    {
+        return in_array($status, self::transisiStatus()[$this->status] ?? [], true);
+    }
+
+    public function adalahStatusAkhir(): bool
+    {
+        return $this->status === self::STATUS_DITERIMA || $this->status === self::STATUS_DITOLAK;
+    }
 }

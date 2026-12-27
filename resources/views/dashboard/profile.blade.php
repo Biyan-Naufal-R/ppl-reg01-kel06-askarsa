@@ -18,8 +18,8 @@
 
         <div class="card mt-6">
             <div class="flex items-center gap-4 border-b border-slate-100 pb-5">
-            @if ($user->profile_photo_path)
-                <img class="size-14 rounded-full object-cover" src="{{ asset('storage/'.$user->profile_photo_path) }}" alt="Foto profil {{ $user->name }}">
+            @if ($user->punyaFotoProfil())
+                <img class="size-14 rounded-full object-cover" src="{{ $user->urlFotoProfil() }}" alt="Foto profil {{ $user->name }}">
             @else
                 <span class="flex size-14 items-center justify-center rounded-full bg-askarsa text-xl font-bold text-white">
                     {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($user->name, 0, 1)) }}
@@ -33,19 +33,19 @@
 
             <dl class="grid gap-5 pt-5 sm:grid-cols-2">
                 <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Nama lengkap</dt>
+                    <dt class="text-xs font-semibold tracking-wide text-slate-500">Nama lengkap</dt>
                     <dd class="mt-1 font-medium">{{ $user->name }}</dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Email</dt>
+                    <dt class="text-xs font-semibold tracking-wide text-slate-500">Email</dt>
                     <dd class="mt-1 font-medium">{{ $user->email }}</dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Domisili</dt>
+                    <dt class="text-xs font-semibold tracking-wide text-slate-500">Domisili</dt>
                     <dd class="mt-1 font-medium">{{ $user->domisili ?: 'Belum diisi' }}</dd>
                 </div>
                 <div>
-                    <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Password</dt>
+                    <dt class="text-xs font-semibold tracking-wide text-slate-500">Password</dt>
                     <dd class="mt-1 flex flex-wrap items-center gap-3">
                         <span class="text-sm text-slate-600">Disimpan aman dan tidak dapat ditampilkan.</span>
                         <a class="text-sm font-semibold text-askarsa hover:underline" href="{{ route('dashboard.edit-profile') }}#password-settings">Ubah password</a>
@@ -65,15 +65,15 @@
                 </div>
                 <dl class="mt-5 grid gap-5 sm:grid-cols-3">
                     <div>
-                        <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Status profil</dt>
+                        <dt class="text-xs font-semibold tracking-wide text-slate-500">Status profil</dt>
                         <dd class="mt-1 font-medium">{{ $user->profilJasa->aktif ? 'Aktif' : 'Nonaktif (tidak muncul di katalog)' }}</dd>
                     </div>
                     <div>
-                        <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Ketersediaan</dt>
+                        <dt class="text-xs font-semibold tracking-wide text-slate-500">Ketersediaan</dt>
                         <dd class="mt-1 font-medium {{ $user->profilJasa->tersedia ? 'text-askarsa' : 'text-askarsa-danger' }}">{{ $user->profilJasa->tersedia ? 'Tersedia' : 'Tidak tersedia' }}</dd>
                     </div>
                     <div>
-                        <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Kategori bantuan</dt>
+                        <dt class="text-xs font-semibold tracking-wide text-slate-500">Kategori bantuan</dt>
                         <dd class="mt-1 font-medium">{{ collect($user->profilJasa->kategori ?? [])->map(fn (string $kategori) => \App\Support\MasterData::labelKategori(\App\Models\MasterKategori::GRUP_JASA, $kategori))->implode(', ') ?: '-' }}</dd>
                     </div>
                 </dl>

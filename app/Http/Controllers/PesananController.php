@@ -38,14 +38,15 @@ class PesananController extends Controller
         abort_unless($profil && ! $profil->dinonaktifkanOlehAdmin() && $profil->aktif && $profil->tersedia, 404, 'Profil jasa ini tidak tersedia.');
 
         $kategori = collect($profil->kategori ?? [])->values()->all();
-        $wajibTitikAntar = count(array_intersect($kategori, ['antar-jemput', 'antar-barang', 'titip-beli', 'temani'])) > 0;
+        $kategoriDipilih = old('kategori', count($kategori) === 1 ? $kategori : []);
 
         return view('pesanan.create', [
             'service' => $service,
             'penyedia' => $penyedia,
             'profil' => $profil,
-            'jenisBantuan' => collect($kategori)->map(fn (string $k) => MasterData::labelKategori(MasterKategori::GRUP_JASA, $k))->values()->all(),
-            'wajibTitikAntar' => $wajibTitikAntar,
+            'kategori' => $kategori,
+            'kategoriDipilih' => is_array($kategoriDipilih) ? $kategoriDipilih : [],
+            'butuhTitikAntar' => Pesanan::butuhTitikAntar(is_array($kategoriDipilih) ? $kategoriDipilih : []),
         ]);
     }
 
@@ -54,8 +55,9 @@ class PesananController extends Controller
     {
         $penyediaId = $request->integer('penyedia_id');
         $profilCek = User::with('profilJasa')->find($penyediaId)?->profilJasa;
-        $kategoriCek = collect($profilCek?->kategori ?? [])->all();
-        $butuhTitikAntar = count(array_intersect($kategoriCek, ['antar-jemput', 'antar-barang', 'titip-beli', 'temani'])) > 0;
+        $kategoriPenyedia = collect($profilCek?->kategori ?? [])->values()->all();
+        $kategoriDipilih = array_values(array_unique(array_filter((array) $request->input('kategori', []), 'is_string')));
+        $butuhTitikAntar = Pesanan::butuhTitikAntar($kategoriDipilih);
 
         $data = $request->validate([
             'penyedia_id' => ['required', 'integer', 'exists:users,id'],
@@ -64,14 +66,19 @@ class PesananController extends Controller
             'nomor_telepon' => ['required', 'string', 'max:30', 'regex:/^[0-9+\-\s()]{8,20}$/'],
             'email_pemesan' => ['required', 'email', 'max:255'],
             'domisili_pemesan' => ['required', 'string', 'max:255', Rule::in(MasterData::kecamatan())],
+            'kategori' => ['required', 'array', 'min:1'],
+            'kategori.*' => ['required', 'string', Rule::in($kategoriPenyedia)],
             'titik_ambil' => ['required', 'string', 'max:1000'],
-            'titik_antar' => [$butuhTitikAntar ? 'required' : 'nullable', 'string', 'max:1000'],
+            'titik_antar' => array_merge($butuhTitikAntar ? ['required'] : ['nullable'], ['string', 'max:1000']),
             'tanggal_mulai' => ['required', 'date', 'after_or_equal:today'],
             'perkiraan_durasi' => ['required', 'string', Rule::in(['<1 jam', '1-2 jam', '2-4 jam', 'seharian', '>1 hari'])],
             'catatan_tambahan' => ['nullable', 'string', 'max:1000'],
         ], [
             'nomor_telepon.regex' => 'Format nomor telepon tidak valid.',
-            'titik_antar.required' => 'Titik antar/tujuan wajib diisi untuk layanan antar, titip beli, atau temani.',
+            'kategori.required' => 'Pilih minimal satu jenis bantuan.',
+            'kategori.min' => 'Pilih minimal satu jenis bantuan.',
+            'kategori.*.in' => 'Jenis bantuan yang dipilih tidak tersedia pada layanan penyedia ini.',
+            'titik_antar.required' => 'Titik antar wajib diisi untuk Antar Jemput, Titip Beli, atau Antar Barang.',
         ]);
 
         $pemesan = $request->user();
@@ -88,8 +95,9 @@ class PesananController extends Controller
             return back()->withErrors(['jasa' => 'Nonaktifkan profil jasa Anda terlebih dahulu untuk memesan jasa orang lain.'])->withInput();
         }
 
-        // Jenis bantuan otomatis dari sistem, bukan dari input pemesan.
-        $jenisBantuan = collect($profil->kategori ?? [])->values()->all();
+        // Simpan hanya kategori yang dipilih pemesan (sudah tervalidasi milik penyedia).
+        $jenisBantuan = array_values(array_unique($data['kategori']));
+        $titikAntar = $butuhTitikAntar ? ($data['titik_antar'] ?? null) : null;
 
         $pesanan = Pesanan::create([
             'pelanggan_id' => $pemesan->id,
@@ -100,7 +108,7 @@ class PesananController extends Controller
             'domisili_pemesan' => $data['domisili_pemesan'],
             'alamat_lengkap' => $data['titik_ambil'],
             'titik_ambil' => $data['titik_ambil'],
-            'titik_antar' => $data['titik_antar'] ?? null,
+            'titik_antar' => $titikAntar,
             'tanggal_mulai' => $data['tanggal_mulai'],
             'perkiraan_durasi' => $data['perkiraan_durasi'],
             'jenis_bantuan' => $jenisBantuan,

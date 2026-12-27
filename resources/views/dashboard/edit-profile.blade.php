@@ -27,8 +27,8 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-4">
-                @if ($user->profile_photo_path)
-                    <img class="size-20 rounded-full object-cover" src="{{ asset('storage/'.$user->profile_photo_path) }}" alt="Foto profil {{ $user->name }}">
+                @if ($user->punyaFotoProfil())
+                    <img class="size-20 rounded-full object-cover" src="{{ $user->urlFotoProfil() }}" alt="Foto profil {{ $user->name }}">
                 @else
                     <span class="flex size-20 items-center justify-center rounded-full bg-askarsa text-2xl font-bold text-white" aria-label="Inisial {{ $user->name }}">
                         {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($user->name, 0, 1)) }}
@@ -39,13 +39,13 @@
                     <form method="post" action="{{ route('dashboard.profile.photo.update') }}" enctype="multipart/form-data" class="flex flex-wrap items-end gap-3">
                         @csrf
                         <div>
-                            <label class="field-label" for="profile_photo">{{ $user->profile_photo_path ? 'Pilih foto pengganti' : 'Pilih foto' }}</label>
+                            <label class="field-label" for="profile_photo">{{ $user->punyaFotoProfil() ? 'Pilih foto pengganti' : 'Pilih foto' }}</label>
                             <input class="block max-w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-askarsa-mint file:px-3 file:py-2 file:text-sm file:font-semibold file:text-askarsa" id="profile_photo" name="profile_photo" type="file" accept="image/jpeg,image/png,image/webp" required>
                         </div>
-                        <button class="btn-primary" type="submit">{{ $user->profile_photo_path ? 'Ganti foto' : 'Tambah foto' }}</button>
+                        <button class="btn-primary" type="submit">{{ $user->punyaFotoProfil() ? 'Ganti foto' : 'Tambah foto' }}</button>
                     </form>
 
-                    @if ($user->profile_photo_path)
+                    @if ($user->punyaFotoProfil())
                         <form method="post" action="{{ route('dashboard.profile.photo.destroy') }}">
                             @csrf
                             @method('DELETE')

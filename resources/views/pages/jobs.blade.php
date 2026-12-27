@@ -4,7 +4,7 @@
     $filters = $filters ?? [];
     $adaFilter = ! empty(array_filter($filters, fn ($nilai) => $nilai !== null && $nilai !== ''));
 @endphp
-<section class="bg-askarsa-mint py-10"><div class="container-app"><p class="text-xs text-slate-500">Beranda / Freelance</p><p class="eyebrow mt-6">Katalog freelance</p><h1 class="mt-2 text-4xl font-black">Keahlian Anda, peluang berikutnya.</h1><p class="muted mt-2">Temukan peluang kerja dari pemberi kerja lokal di Kabupaten Banyumas.</p>
+<section class="bg-askarsa-mint py-10"><div class="container-app"><div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between"><div><p class="text-xs text-slate-500">Beranda / Freelance</p><p class="eyebrow mt-6">Katalog freelance</p><h1 class="mt-2 text-4xl font-black">Keahlian Anda, peluang berikutnya.</h1><p class="muted mt-2">Temukan peluang kerja dari pemberi kerja lokal di Kabupaten Banyumas.</p></div><a href="{{ auth()->check() ? route('dashboard.create-job', ['kategori' => 'Freelance']) : route('login') }}" class="btn-primary w-full shrink-0 md:w-auto">Pasang lowongan freelance</a></div>
 <form method="GET" action="{{ route('jobs.freelance') }}" class="mt-6 flex gap-3">
     <input class="field" type="search" name="q" value="{{ old('q', $filters['q'] ?? '') }}" placeholder="Cari judul atau pemberi kerja">
     @foreach(['kecamatan','kategori','metode','jenis','gaji_min','gaji_max'] as $kunci)
@@ -83,7 +83,11 @@
             @forelse($jobs as $job)
                 @include('components.job-card',['job'=>$job])
             @empty
-                <p class="text-sm text-slate-500 md:col-span-2">Tidak ada lowongan yang cocok dengan filter ini. Coba ubah atau reset filter.</p>
+                <div class="card flex flex-col items-center justify-center gap-3 p-10 text-center md:col-span-2">
+                    <p class="text-sm font-semibold text-askarsa-ink">Tidak ada lowongan yang cocok dengan filter ini.</p>
+                    <p class="text-xs text-slate-500">Coba ubah kata kunci atau reset filter untuk melihat semua lowongan.</p>
+                    <a class="btn-outline" href="{{ route('jobs.freelance') }}">Reset filter</a>
+                </div>
             @endforelse
         </div>
     </div>
@@ -95,10 +99,15 @@
 @endphp
 <section class="bg-askarsa-mint py-10">
     <div class="container-app">
-        <p class="text-xs text-slate-500">Beranda / Full-Time</p>
-        <p class="eyebrow mt-6">Katalog full-time</p>
-        <h1 class="mt-2 text-4xl font-black">Temukan tempat Anda bertumbuh.</h1>
-        <p class="muted mt-2">Temukan peluang kerja dari pemberi kerja lokal di Kabupaten Banyumas.</p>
+        <div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div>
+                <p class="text-xs text-slate-500">Beranda / Full-Time</p>
+                <p class="eyebrow mt-6">Katalog full-time</p>
+                <h1 class="mt-2 text-4xl font-black">Temukan tempat Anda bertumbuh.</h1>
+                <p class="muted mt-2">Temukan peluang kerja dari pemberi kerja lokal di Kabupaten Banyumas.</p>
+            </div>
+            <a href="{{ auth()->check() ? route('dashboard.create-job', ['kategori' => 'Full-Time']) : route('login') }}" class="btn-primary w-full shrink-0 md:w-auto">Pasang lowongan full-time</a>
+        </div>
         <form method="GET" action="{{ route('jobs.fulltime') }}" class="mt-6 flex gap-3">
             <input class="field" type="search" name="q" value="{{ old('q', $filters['q'] ?? '') }}" placeholder="Cari judul atau pemberi kerja">
             @foreach(['kecamatan', 'metode', 'pendidikan', 'gaji_min', 'gaji_max'] as $kunci)
@@ -172,7 +181,11 @@
             @forelse($jobs as $job)
                 @include('components.job-card',['job'=>$job])
             @empty
-                <p class="text-sm text-slate-500 md:col-span-2">Tidak ada lowongan yang cocok dengan filter ini. Coba ubah atau reset filter.</p>
+                <div class="card flex flex-col items-center justify-center gap-3 p-10 text-center md:col-span-2">
+                    <p class="text-sm font-semibold text-askarsa-ink">Tidak ada lowongan yang cocok dengan filter ini.</p>
+                    <p class="text-xs text-slate-500">Coba ubah kata kunci atau reset filter untuk melihat semua lowongan.</p>
+                    <a class="btn-outline" href="{{ route('jobs.fulltime') }}">Reset filter</a>
+                </div>
             @endforelse
         </div>
     </div>

@@ -52,15 +52,15 @@
                 </div>
 
                 <div>
-                    <label class="field-label" for="titik_ambil">Alamat Layanan / Titik Ambil</label>
-                    <textarea class="field" id="titik_ambil" name="titik_ambil" rows="3" placeholder="Tuliskan lokasi layanan atau titik ambil" required>{{ old('titik_ambil') }}</textarea>
+                    <label class="field-label" for="titik_ambil"><span id="label-titik-ambil">{{ $butuhTitikAntar ? 'Titik Ambil' : 'Alamat Layanan' }}</span> <span class="text-red-600">*</span></label>
+                    <textarea class="field" id="titik_ambil" name="titik_ambil" rows="3" placeholder="{{ $butuhTitikAntar ? 'Tuliskan titik ambil' : 'Tuliskan alamat layanan' }}" required>{{ old('titik_ambil') }}</textarea>
                     @error('titik_ambil')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                 </div>
 
-                <div>
-                    <label class="field-label" for="titik_antar">Titik Antar / Tujuan <span class="font-normal text-slate-400">{{ $wajibTitikAntar ? '(Wajib untuk layanan antar/titip beli/temani)' : '(Opsional)' }}</span></label>
-                    <textarea class="field" id="titik_antar" name="titik_antar" rows="3" placeholder="Tuliskan titik antar/tujuan jika ada" @required($wajibTitikAntar)>{{ old('titik_antar') }}</textarea>
-                    <p class="mt-1 text-xs text-slate-500">Wajib untuk Antar Jemput, Antar Barang, Titip Beli, dan Temani. Opsional untuk kategori lain.</p>
+                <div id="titik-antar-wrap" @class(['hidden' => ! $butuhTitikAntar])>
+                    <label class="field-label" for="titik_antar">Titik Antar <span class="text-red-600">*</span></label>
+                    <textarea class="field" id="titik_antar" name="titik_antar" rows="3" placeholder="Tuliskan titik antar/tujuan" @required($butuhTitikAntar) @disabled(! $butuhTitikAntar)>{{ old('titik_antar') }}</textarea>
+                    <p class="mt-1 text-xs text-slate-500">Wajib untuk Antar Jemput, Titip Beli, dan Antar Barang. Temani, Bantuan Rumah, dan Perbaikan cukup satu alamat layanan.</p>
                     @error('titik_antar')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                 </div>
 
@@ -83,15 +83,18 @@
                 </div>
 
                 <div>
-                    <span class="field-label">Jenis Bantuan</span>
-                    <div class="rounded-lg border border-slate-200 bg-askarsa-surface px-4 py-3">
-                        <p class="text-xs text-slate-500">Otomatis dari profil jasa penyedia.</p>
-                        <div class="mt-2 flex flex-wrap gap-2">
-                            @foreach ($jenisBantuan as $jenis)
-                                <span class="pill">{{ $jenis }}</span>
-                            @endforeach
-                        </div>
+                    <span class="field-label">Jenis Bantuan <span class="text-red-600">*</span></span>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach ($kategori as $nilai)
+                            <label class="cursor-pointer">
+                                <input class="peer sr-only pilih-kategori" type="checkbox" name="kategori[]" value="{{ $nilai }}" data-dua-titik="{{ in_array($nilai, \App\Models\Pesanan::KATEGORI_DUA_TITIK, true) ? '1' : '0' }}" @checked(in_array($nilai, $kategoriDipilih, true))>
+                                <span class="inline-flex rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-askarsa-ink transition hover:border-askarsa peer-checked:border-askarsa peer-checked:bg-askarsa peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-askarsa/30">{{ \App\Support\MasterData::labelKategori(\App\Models\MasterKategori::GRUP_JASA, $nilai) }}</span>
+                            </label>
+                        @endforeach
                     </div>
+                    @error('kategori')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                    @error('kategori.*')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                    <p class="mt-2 text-xs text-slate-500">Pilih satu atau lebih jenis bantuan yang tersedia pada layanan ini.</p>
                 </div>
 
                 <div>
@@ -129,8 +132,8 @@
             <div class="mt-5">
                 <p class="text-sm font-semibold">Jenis bantuan</p>
                 <div class="mt-2 flex flex-wrap gap-2">
-                    @foreach ($jenisBantuan as $jenis)
-                        <span class="pill">{{ $jenis }}</span>
+                    @foreach ($kategori as $nilai)
+                        <span class="pill">{{ \App\Support\MasterData::labelKategori(\App\Models\MasterKategori::GRUP_JASA, $nilai) }}</span>
                     @endforeach
                 </div>
             </div>
@@ -142,4 +145,26 @@
         </aside>
     </div>
 </section>
+
+<script>
+    (() => {
+        const pilihan = Array.from(document.querySelectorAll('.pilih-kategori'));
+        const labelAmbil = document.getElementById('label-titik-ambil');
+        const inputAmbil = document.getElementById('titik_ambil');
+        const wrapAntar = document.getElementById('titik-antar-wrap');
+        const inputAntar = document.getElementById('titik_antar');
+
+        function sinkronLokasi() {
+            const butuhTitikAntar = pilihan.some((box) => box.checked && box.dataset.duaTitik === '1');
+            labelAmbil.textContent = butuhTitikAntar ? 'Titik Ambil' : 'Alamat Layanan';
+            inputAmbil.placeholder = butuhTitikAntar ? 'Tuliskan titik ambil' : 'Tuliskan alamat layanan';
+            wrapAntar.classList.toggle('hidden', !butuhTitikAntar);
+            inputAntar.required = butuhTitikAntar;
+            inputAntar.disabled = !butuhTitikAntar;
+        }
+
+        pilihan.forEach((box) => box.addEventListener('change', sinkronLokasi));
+        sinkronLokasi();
+    })();
+</script>
 @endsection

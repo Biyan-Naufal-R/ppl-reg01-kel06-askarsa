@@ -6,6 +6,7 @@ use App\Models\Pesanan;
 use App\Models\ProfilJasa;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class PesananTest extends TestCase
@@ -22,6 +23,7 @@ class PesananTest extends TestCase
             'nomor_telepon' => '081234567890',
             'email_pemesan' => 'pemesan@example.com',
             'domisili_pemesan' => 'Sokaraja',
+            'kategori' => $penyedia->profilJasa?->kategori ?? ['antar-jemput'],
             'titik_ambil' => 'Jl. Mawar No. 1',
             'titik_antar' => 'Jl. Melati No. 2',
             'tanggal_mulai' => now()->addDay()->toDateString(),
@@ -243,7 +245,7 @@ class PesananTest extends TestCase
         $this->assertDatabaseCount('pesanan', 0);
     }
 
-    public function test_form_pesan_jasa_bisa_dibuka_dan_jenis_bantuan_otomatis_dari_sistem(): void
+    public function test_form_pesan_jasa_bisa_dibuka_dengan_pilihan_jenis_bantuan_dari_kategori_penyedia(): void
     {
         $penyedia = User::factory()->create(['name' => 'Bima Saputra']);
         ProfilJasa::factory()->create(['user_id' => $penyedia->id, 'kategori' => ['antar-jemput', 'titip-beli']]);
@@ -255,13 +257,16 @@ class PesananTest extends TestCase
             ->assertOk()
             ->assertSee('Nomor Telepon')
             ->assertSee('Jenis Bantuan')
-            ->assertSee('Antar Jemput')
-            ->assertSee('Titip Beli')
+            ->assertSee('name="kategori[]"', false)
+            ->assertSee('value="antar-jemput"', false)
+            ->assertSee('value="titip-beli"', false)
+            ->assertDontSee('value="perbaikan"', false)
+            ->assertDontSee('Otomatis dari profil jasa penyedia.')
             ->assertSee('value="Pemesan"', false)
             ->assertSee('value="pemesan@example.com"', false);
     }
 
-    public function test_jenis_bantuan_tidak_bisa_dimanipulasi_dari_request(): void
+    public function test_jenis_bantuan_hanya_mengikuti_pilihan_pemesan_bukan_input_bebas(): void
     {
         $penyedia = User::factory()->create(['name' => 'Bima Saputra']);
         ProfilJasa::factory()->create(['user_id' => $penyedia->id, 'kategori' => ['temani']]);
@@ -273,7 +278,9 @@ class PesananTest extends TestCase
             ]))
             ->assertRedirect();
 
-        $this->assertSame(['temani'], Pesanan::first()->jenis_bantuan);
+        $pesanan = Pesanan::first();
+        $this->assertSame(['temani'], $pesanan->jenis_bantuan);
+        $this->assertNull($pesanan->titik_antar, 'Temani sudah 1 titik sehingga titik antar dikosongkan.');
     }
 
     public function test_nomor_telepon_wajib_dan_format_divalidasi(): void
@@ -289,32 +296,59 @@ class PesananTest extends TestCase
         $this->assertDatabaseCount('pesanan', 0);
     }
 
-    public function test_titik_antar_wajib_untuk_kategori_antar_titip_dan_temani(): void
+    #[DataProvider('kategoriDuaTitik')]
+    public function test_titik_antar_wajib_untuk_kategori_dua_titik(string $kategori): void
     {
         $penyedia = User::factory()->create(['name' => 'Bima Saputra']);
-        ProfilJasa::factory()->create(['user_id' => $penyedia->id, 'kategori' => ['temani']]);
+        ProfilJasa::factory()->create(['user_id' => $penyedia->id, 'kategori' => [$kategori]]);
         $pemesan = User::factory()->create();
 
         $this->actingAs($pemesan)
-            ->post(route('pesanan.store'), $this->payloadPesan($penyedia, ['titik_antar' => '']))
+            ->post(route('pesanan.store'), $this->payloadPesan($penyedia, [
+                'kategori' => [$kategori],
+                'titik_antar' => '',
+            ]))
             ->assertSessionHasErrors('titik_antar');
 
         $this->assertDatabaseCount('pesanan', 0);
     }
 
-    public function test_titik_antar_opsional_untuk_kategori_non_antar(): void
+    public static function kategoriDuaTitik(): array
+    {
+        return [
+            'Antar Jemput' => ['antar-jemput'],
+            'Titip Beli' => ['titip-beli'],
+            'Antar Barang' => ['antar-barang'],
+        ];
+    }
+
+    #[DataProvider('kategoriSatuTitik')]
+    public function test_titik_antar_dikosongkan_untuk_kategori_satu_titik(string $kategori): void
     {
         $penyedia = User::factory()->create(['name' => 'Bima Saputra']);
-        ProfilJasa::factory()->create(['user_id' => $penyedia->id, 'kategori' => ['bantuan-rumah']]);
+        ProfilJasa::factory()->create(['user_id' => $penyedia->id, 'kategori' => [$kategori]]);
         $pemesan = User::factory()->create();
 
         $this->actingAs($pemesan)
-            ->post(route('pesanan.store'), $this->payloadPesan($penyedia, ['titik_antar' => '']))
+            ->post(route('pesanan.store'), $this->payloadPesan($penyedia, [
+                'kategori' => [$kategori],
+                'titik_antar' => 'Jl. Melati No. 2',
+            ]))
             ->assertRedirect();
 
         $pesanan = Pesanan::first();
+        $this->assertSame([$kategori], $pesanan->jenis_bantuan);
         $this->assertNull($pesanan->titik_antar);
         $this->assertSame('Jl. Mawar No. 1', $pesanan->titik_ambil);
+    }
+
+    public static function kategoriSatuTitik(): array
+    {
+        return [
+            'Temani' => ['temani'],
+            'Bantuan Rumah' => ['bantuan-rumah'],
+            'Perbaikan' => ['perbaikan'],
+        ];
     }
 
     public function test_terima_pesanan_membuat_diproses_dan_profil_tidak_tersedia(): void
@@ -718,5 +752,184 @@ class PesananTest extends TestCase
             ->assertOk();
 
         $this->assertSame(0, $pelanggan->fresh()->unreadNotifications()->count());
+    }
+
+    public function test_form_pill_hanya_menampilkan_kategori_penyedia_dan_kategori_tunggal_langsung_terpilih(): void
+    {
+        $penyedia = User::factory()->create(['name' => 'Bima Saputra']);
+        ProfilJasa::factory()->create(['user_id' => $penyedia->id, 'kategori' => ['antar-jemput', 'temani']]);
+        $pemesan = User::factory()->create();
+
+        $this->actingAs($pemesan)
+            ->get(route('pesanan.create', 'bima-saputra'))
+            ->assertOk()
+            ->assertSee('value="antar-jemput"', false)
+            ->assertSee('value="temani"', false)
+            ->assertDontSee('value="perbaikan"', false)
+            ->assertDontSee('value="bantuan-rumah"', false)
+            ->assertDontSee('data-dua-titik="1" checked', false)
+            ->assertDontSee('data-dua-titik="0" checked', false);
+
+        $tunggal = User::factory()->create(['name' => 'Tunggal Jasa']);
+        ProfilJasa::factory()->create(['user_id' => $tunggal->id, 'kategori' => ['bantuan-rumah']]);
+
+        $this->actingAs($pemesan)
+            ->get(route('pesanan.create', 'tunggal-jasa'))
+            ->assertOk()
+            ->assertSee('value="bantuan-rumah" data-dua-titik="0" checked', false)
+            ->assertSee('Alamat Layanan')
+            ->assertSee('id="titik-antar-wrap" class="hidden"', false)
+            ->assertDontSee('name="titik_antar" rows="3" placeholder="Tuliskan titik antar/tujuan" required', false);
+    }
+
+    public function test_jenis_bantuan_wajib_minimal_satu(): void
+    {
+        $penyedia = User::factory()->create(['name' => 'Bima Saputra']);
+        ProfilJasa::factory()->create(['user_id' => $penyedia->id, 'kategori' => ['antar-jemput', 'temani']]);
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('pesanan.store'), $this->payloadPesan($penyedia, ['kategori' => []]))
+            ->assertSessionHasErrors('kategori');
+
+        $this->assertDatabaseCount('pesanan', 0);
+    }
+
+    public function test_kategori_yang_tidak_dimiliki_penyedia_ditolak(): void
+    {
+        $penyedia = User::factory()->create(['name' => 'Bima Saputra']);
+        ProfilJasa::factory()->create(['user_id' => $penyedia->id, 'kategori' => ['antar-jemput']]);
+        $pemesan = User::factory()->create();
+
+        $this->actingAs($pemesan)
+            ->post(route('pesanan.store'), $this->payloadPesan($penyedia, ['kategori' => ['perbaikan']]))
+            ->assertSessionHasErrors('kategori.*');
+
+        $this->actingAs($pemesan)
+            ->post(route('pesanan.store'), $this->payloadPesan($penyedia, ['kategori' => ['antar-jemput', 'perbaikan']]))
+            ->assertSessionHasErrors('kategori.*');
+
+        $this->assertDatabaseCount('pesanan', 0);
+    }
+
+    public function test_pesanan_menyimpan_pilihan_pemesan_dan_menampilkannya_di_detail_serta_riwayat(): void
+    {
+        $penyedia = User::factory()->create(['name' => 'Bima Saputra']);
+        ProfilJasa::factory()->create([
+            'user_id' => $penyedia->id,
+            'kategori' => ['antar-jemput', 'titip-beli', 'temani', 'perbaikan'],
+        ]);
+        $pemesan = User::factory()->create();
+
+        $this->actingAs($pemesan)
+            ->post(route('pesanan.store'), $this->payloadPesan($penyedia, [
+                'kategori' => ['titip-beli', 'temani', 'titip-beli'],
+                'titik_ambil' => 'Jl. Mawar No. 1',
+                'titik_antar' => 'Jl. Melati No. 2',
+            ]))
+            ->assertRedirect();
+
+        $pesanan = Pesanan::first();
+        $this->assertSame(['titip-beli', 'temani'], $pesanan->jenis_bantuan);
+        $this->assertSame('Jl. Mawar No. 1', $pesanan->titik_ambil);
+        $this->assertSame('Jl. Melati No. 2', $pesanan->titik_antar, 'Ada kategori 2 titik sehingga titik antar tetap disimpan.');
+
+        $this->actingAs($pemesan)
+            ->get(route('pesanan.show', $pesanan))
+            ->assertOk()
+            ->assertSee('Titip Beli, Temani')
+            ->assertSee('Titik Ambil')
+            ->assertSee('Titik Antar');
+
+        $pesanan->update(['status' => Pesanan::STATUS_SELESAI, 'selesai_pada' => now()]);
+
+        $this->actingAs($pemesan)
+            ->get(route('dashboard.pesanan.riwayat'))
+            ->assertOk()
+            ->assertSee('Jenis Bantuan: Titip Beli, Temani');
+
+        $this->actingAs($penyedia)
+            ->get(route('dashboard.permintaan.riwayat'))
+            ->assertOk()
+            ->assertSee('Jenis Bantuan: Titip Beli, Temani');
+    }
+
+    public function test_kategori_satu_titik_menampilkan_alamat_layanan_di_detail(): void
+    {
+        $penyedia = User::factory()->create(['name' => 'Bima Saputra']);
+        ProfilJasa::factory()->create(['user_id' => $penyedia->id, 'kategori' => ['temani']]);
+        $pemesan = User::factory()->create();
+
+        $this->actingAs($pemesan)
+            ->post(route('pesanan.store'), $this->payloadPesan($penyedia, [
+                'kategori' => ['temani'],
+                'titik_ambil' => 'Rumah Pemesan No. 7',
+                'titik_antar' => 'Jl. Melati No. 2',
+            ]))
+            ->assertRedirect();
+
+        $pesanan = Pesanan::first();
+        $this->assertNull($pesanan->titik_antar);
+
+        $this->actingAs($pemesan)
+            ->get(route('pesanan.show', $pesanan))
+            ->assertOk()
+            ->assertSee('Temani')
+            ->assertSee('Alamat Layanan')
+            ->assertSee('Rumah Pemesan No. 7')
+            ->assertDontSee('Titik Antar');
+    }
+
+    public function test_isian_form_dipertahankan_saat_validasi_gagal(): void
+    {
+        $penyedia = User::factory()->create(['name' => 'Bima Saputra']);
+        ProfilJasa::factory()->create(['user_id' => $penyedia->id, 'kategori' => ['antar-jemput', 'perbaikan']]);
+        $pemesan = User::factory()->create();
+
+        $this->actingAs($pemesan)
+            ->from(route('pesanan.create', 'bima-saputra'))
+            ->post(route('pesanan.store'), $this->payloadPesan($penyedia, [
+                'kategori' => ['perbaikan'],
+                'nomor_telepon' => 'abc',
+                'titik_ambil' => 'Jl. Kenanga No. 3',
+            ]))
+            ->assertRedirect(route('pesanan.create', 'bima-saputra'))
+            ->assertSessionHasErrors('nomor_telepon')
+            ->assertSessionHasInput('kategori', ['perbaikan'])
+            ->assertSessionHasInput('titik_ambil', 'Jl. Kenanga No. 3');
+
+        $this->get(route('pesanan.create', 'bima-saputra'))
+            ->assertOk()
+            ->assertSee('value="perbaikan" data-dua-titik="0" checked', false)
+            ->assertSee('Jl. Kenanga No. 3');
+    }
+
+    public function test_pesanan_lama_tanpa_jenis_bantuan_tetap_bisa_ditampilkan(): void
+    {
+        $pesanan = Pesanan::factory()->selesai()->create([
+            'judul' => 'Pesanan Lama',
+            'jenis_bantuan' => null,
+            'titik_ambil' => 'Alamat Lama',
+            'titik_antar' => 'Tujuan Lama',
+        ]);
+
+        $this->actingAs($pesanan->pelanggan)
+            ->get(route('pesanan.show', $pesanan))
+            ->assertOk()
+            ->assertSee('Pesanan Lama')
+            ->assertSee('Alamat Layanan')
+            ->assertSee('Alamat Lama')
+            ->assertSee('Titik Antar')
+            ->assertSee('Tujuan Lama');
+
+        $this->get(route('dashboard.pesanan.riwayat'))
+            ->assertOk()
+            ->assertSee('Pesanan Lama')
+            ->assertSee('Jenis Bantuan: -');
+
+        $this->actingAs($pesanan->penyedia)
+            ->get(route('dashboard.permintaan.riwayat'))
+            ->assertOk()
+            ->assertSee('Pesanan Lama')
+            ->assertSee('Jenis Bantuan: -');
     }
 }

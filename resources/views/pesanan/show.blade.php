@@ -21,6 +21,7 @@
         default => 'Menunggu',
     };
     $sudahDirespon = $pesanan->status !== Pesanan::STATUS_MENUNGGU;
+    $butuhTitikAntar = Pesanan::butuhTitikAntar(collect($pesanan->jenis_bantuan ?? [])->values()->all());
 @endphp
 <section class="container-app py-8">
     <p class="text-xs text-slate-400"><a href="{{ route('home') }}" class="hover:text-askarsa">Beranda</a> / Kelola Aktivitas / <a href="{{ $backRoute }}" class="hover:text-askarsa">{{ $backLabel }}</a> / Detail</p>
@@ -36,7 +37,7 @@
     <div class="mt-6 grid gap-6 lg:grid-cols-3">
         <div class="space-y-6 lg:col-span-2">
             <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <h2 class="text-sm font-bold uppercase tracking-wide text-slate-400">Progres Pesanan</h2>
+                <h2 class="text-sm font-bold tracking-wide text-slate-400">Progres Pesanan</h2>
                 <ol class="mt-4 space-y-3 text-sm">
                     <li class="flex items-start gap-3">
                         <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[10px] font-bold text-emerald-700">✓</span>
@@ -74,7 +75,7 @@
             </div>
 
             <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <h2 class="text-sm font-bold uppercase tracking-wide text-slate-400">Informasi Pemesan</h2>
+                <h2 class="text-sm font-bold tracking-wide text-slate-400">Informasi Pemesan</h2>
                 <dl class="mt-4 grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
                     <div><dt class="text-slate-400">Nama</dt><dd class="font-medium text-askarsa-ink">{{ $pesanan->nama_pemesan ?: $pesanan->pelanggan->name }}</dd></div>
                     <div><dt class="text-slate-400">Email</dt><dd class="font-medium text-askarsa-ink">{{ $pesanan->email_pemesan ?: $pesanan->pelanggan->email }}</dd></div>
@@ -84,26 +85,28 @@
             </div>
 
             <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <h2 class="text-sm font-bold uppercase tracking-wide text-slate-400">Detail Bantuan</h2>
+                <h2 class="text-sm font-bold tracking-wide text-slate-400">Detail Bantuan</h2>
                 <dl class="mt-4 grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
                     <div><dt class="text-slate-400">Jenis Bantuan</dt><dd class="font-medium text-askarsa-ink">{{ collect($pesanan->jenis_bantuan ?? [])->map(fn($k) => \App\Support\MasterData::labelKategori(\App\Models\MasterKategori::GRUP_JASA, $k))->implode(', ') ?: '-' }}</dd></div>
                     <div><dt class="text-slate-400">Jadwal</dt><dd class="font-medium text-askarsa-ink">{{ $pesanan->tanggal_mulai?->translatedFormat('d M Y') ?? '-' }}{{ $pesanan->perkiraan_durasi ? ', '.$pesanan->perkiraan_durasi : '' }}</dd></div>
-                    <div class="sm:col-span-2"><dt class="text-slate-400">Titik Ambil / Alamat Layanan</dt><dd class="font-medium text-askarsa-ink">{{ $pesanan->titik_ambil ?: $pesanan->alamat_lengkap ?: '-' }}</dd></div>
-                    <div class="sm:col-span-2"><dt class="text-slate-400">Titik Antar / Tujuan</dt><dd class="font-medium text-askarsa-ink">{{ $pesanan->titik_antar ?: '-' }}</dd></div>
+                    <div class="sm:col-span-2"><dt class="text-slate-400">{{ $butuhTitikAntar ? 'Titik Ambil' : 'Alamat Layanan' }}</dt><dd class="font-medium text-askarsa-ink">{{ $pesanan->titik_ambil ?: $pesanan->alamat_lengkap ?: '-' }}</dd></div>
+                    @if ($butuhTitikAntar || $pesanan->titik_antar)
+                        <div class="sm:col-span-2"><dt class="text-slate-400">Titik Antar</dt><dd class="font-medium text-askarsa-ink">{{ $pesanan->titik_antar ?: '-' }}</dd></div>
+                    @endif
                     <div class="sm:col-span-2"><dt class="text-slate-400">Catatan Tambahan</dt><dd class="font-medium text-askarsa-ink">{{ $pesanan->catatan_tambahan ?: '-' }}</dd></div>
                 </dl>
             </div>
 
             @if ($pesanan->alasan_penolakan)
                 <div class="rounded-2xl border border-red-200 bg-red-50 p-6 shadow-sm">
-                    <h2 class="text-sm font-bold uppercase tracking-wide text-red-700">Alasan Penolakan</h2>
+                    <h2 class="text-sm font-bold tracking-wide text-red-700">Alasan Penolakan</h2>
                     <p class="mt-3 text-sm text-red-900">{{ $pesanan->alasan_penolakan }}</p>
                 </div>
             @endif
 
             @if ($pesanan->catatan_penyelesaian)
                 <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                    <h2 class="text-sm font-bold uppercase tracking-wide text-slate-400">Catatan Status</h2>
+                    <h2 class="text-sm font-bold tracking-wide text-slate-400">Catatan Status</h2>
                     <p class="mt-3 text-sm text-askarsa-ink">{{ $pesanan->catatan_penyelesaian }}</p>
                 </div>
             @endif
@@ -111,7 +114,7 @@
 
         <aside class="space-y-6">
             <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <h2 class="text-sm font-bold uppercase tracking-wide text-slate-400">Ringkasan</h2>
+                <h2 class="text-sm font-bold tracking-wide text-slate-400">Ringkasan</h2>
                 <dl class="mt-4 space-y-3 text-sm">
                     <div class="flex justify-between gap-4"><dt class="text-slate-400">Penyedia</dt><dd class="font-medium text-askarsa-ink text-right">{{ $pesanan->penyedia->name }}</dd></div>
                     <div class="flex justify-between gap-4"><dt class="text-slate-400">Pelanggan</dt><dd class="font-medium text-askarsa-ink text-right">{{ $pesanan->pelanggan->name }}</dd></div>
