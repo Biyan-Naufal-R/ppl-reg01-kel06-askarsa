@@ -275,7 +275,7 @@ class NotifikasiPenerimaTeksTest extends TestCase
         $this->assertSame(0, $pesanan->penyedia->fresh()->notifications()->count());
     }
 
-    public function test_riwayat_lamaran_tetap_bisa_dibuka_lewat_dropdown_profil(): void
+    public function test_halaman_lamaran_saya_tetap_menampilkan_semua_status(): void
     {
         Storage::fake('local');
         $pemilik = User::factory()->create();
@@ -286,7 +286,8 @@ class NotifikasiPenerimaTeksTest extends TestCase
         $this->actingAs($pelamar)
             ->get(route('dashboard.applications'))
             ->assertOk()
-            ->assertSee('Riwayat Lamaran')
+            ->assertSee('Lamaran Saya')
+            ->assertDontSee('Riwayat Lamaran')
             ->assertSee(route('dashboard.applications'), false)
             ->assertSee($diterima->lowongan->judul)
             ->assertSee($ditolak->lowongan->judul)
@@ -323,6 +324,13 @@ class NotifikasiPenerimaTeksTest extends TestCase
             ->assertDontSee('Pelamar 01');
     }
 
+    private function tombolLoncer(string $html): string
+    {
+        preg_match('/<button[^>]*data-notification-toggle.*?<\/button>/s', $html, $cocok);
+
+        return $cocok[0] ?? '';
+    }
+
     public function test_badge_notifikasi_menampilkan_jumlah_belum_dibaca_dan_maksimal_lima_terbaru(): void
     {
         $pengguna = User::factory()->create();
@@ -347,24 +355,28 @@ class NotifikasiPenerimaTeksTest extends TestCase
             'data' => ['judul' => 'Notifikasi Orang Lain', 'pesan' => 'Pesan milik orang lain'],
         ]);
 
-        $this->actingAs($pengguna)
+        $response = $this->actingAs($pengguna)
             ->get(route('dashboard.applications'))
             ->assertOk()
-            ->assertSee('7 notifikasi belum dibaca')
             ->assertSee('Pesan uji #7')
             ->assertSee('Pesan uji #3')
             ->assertDontSee('Pesan uji #2')
             ->assertDontSee('Pesan uji #1')
-            ->assertDontSee('Pesan milik orang lain');
+            ->assertDontSee('Pesan milik orang lain')
+            ->assertDontSee('notifikasi belum dibaca');
+
+        $this->assertStringContainsString('>7</span>', $this->tombolLoncer($response->getContent()));
 
         $this->actingAs($pengguna)
             ->post(route('dashboard.notifications.baca-semua'))
             ->assertRedirect();
 
-        $this->actingAs($pengguna)
+        $response = $this->actingAs($pengguna)
             ->get(route('dashboard.applications'))
             ->assertOk()
             ->assertDontSee('notifikasi belum dibaca');
+
+        $this->assertStringNotContainsString('bg-red-500', $this->tombolLoncer($response->getContent()));
 
         $this->assertSame(0, $pengguna->fresh()->unreadNotifications()->count());
         $this->assertSame(1, $orangLain->fresh()->notifications()->count());

@@ -89,9 +89,6 @@
                             </span>
                         @endif
                         <span class="hidden max-w-36 truncate md:inline">{{ auth()->user()->name }}</span>
-                        @if($jumlahNotifikasiBelumDibaca > 0)
-                            <span class="size-2 rounded-full bg-red-500" title="{{ $jumlahNotifikasiBelumDibaca }} notifikasi belum dibaca" aria-label="{{ $jumlahNotifikasiBelumDibaca }} notifikasi belum dibaca"></span>
-                        @endif
                         <svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                             <path fill-rule="evenodd" d="M5.22 7.47a.75.75 0 0 1 1.06 0L10 11.19l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.53a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
                         </svg>
@@ -102,19 +99,12 @@
                             <p class="truncate text-sm font-bold text-askarsa-ink">{{ auth()->user()->name }}</p>
                             <p class="truncate text-xs text-slate-500">{{ auth()->user()->email }}</p>
                         </div>
-                        <div class="border-b border-slate-100 px-4 py-2">
-                            <a href="{{ route('dashboard.notifications') }}" class="block text-xs font-semibold text-askarsa hover:underline">
-                                Notifikasi{{ $jumlahNotifikasiBelumDibaca > 0 ? ' ('.$jumlahNotifikasiBelumDibaca.')' : '' }}
-                            </a>
-                        </div>
                         <div class="p-2 text-sm">
                             <a class="block rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('dashboard.profile') }}">Profil saya</a>
                             <a class="block rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('dashboard.edit-profile') }}">Edit profil / akun</a>
                             @if (auth()->user()->isAdmin())
                                 <a class="block rounded-lg px-3 py-2 font-semibold text-askarsa hover:bg-slate-50" href="{{ route('admin.dashboard') }}">Dashboard Admin</a>
                             @endif
-                            <a class="block rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('dashboard.reports') }}">Laporan saya</a>
-                            <a class="block rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('dashboard.applications') }}">Riwayat Lamaran</a>
                             <form method="post" action="{{ route('logout') }}">
                                 @csrf
                                 <button class="w-full rounded-lg px-3 py-2 text-left text-red-700 hover:bg-red-50">Logout</button>
@@ -142,8 +132,6 @@
             @endif
             <a class="block" href="{{ route('dashboard.profile') }}">Profil saya</a>
             <a class="block" href="{{ route('dashboard.edit-profile') }}">Edit profil / akun</a>
-            <a class="block" href="{{ route('dashboard.reports') }}">Laporan saya</a>
-            <a class="block" href="{{ route('dashboard.applications') }}">Riwayat Lamaran</a>
             <form method="post" action="{{ route('logout') }}">
                 @csrf
                 <button class="text-red-700">Logout</button>

@@ -26,8 +26,8 @@ class ActivitySidebarVisibilityTest extends TestCase
             ->assertSee('Postingan Saya')
             ->assertSee('Laporan Saya')
             ->assertSee('Notifikasi')
-            ->assertSee('Riwayat Lamaran')
-            ->assertSee(route('dashboard.applications'), false)
+            ->assertDontSee('Riwayat Lamaran')
+            ->assertDontSee(route('dashboard.applications'), false)
             ->assertDontSee('Pesanan Jasa')
             ->assertDontSee('Permintaan Jasa Masuk')
             ->assertDontSee('Lamaran Saya')
@@ -88,22 +88,18 @@ class ActivitySidebarVisibilityTest extends TestCase
             ->assertDontSee('Permintaan Jasa Masuk');
     }
 
-    public function test_lamaran_saya_hanya_tampil_untuk_status_menunggu_atau_diproses(): void
+    public function test_lamaran_saya_tampil_jika_pernah_melamar_semua_status(): void
     {
         $pelamar = User::factory()->create();
 
-        Lamaran::factory()->for($pelamar)->create(['status' => Lamaran::STATUS_DITERIMA]);
+        foreach ([Lamaran::STATUS_MENUNGGU, Lamaran::STATUS_DIPROSES, Lamaran::STATUS_DITERIMA, Lamaran::STATUS_DITOLAK] as $status) {
+            Lamaran::factory()->for($pelamar)->create(['status' => $status]);
 
-        $this->actingAs($pelamar)->get(route('dashboard.profile'))
-            ->assertOk()
-            ->assertDontSee('Lamaran Saya')
-            ->assertSee('Riwayat Lamaran');
-
-        Lamaran::factory()->for($pelamar)->create(['status' => Lamaran::STATUS_DIPROSES]);
-
-        $this->actingAs($pelamar)->get(route('dashboard.profile'))
-            ->assertOk()
-            ->assertSee('Lamaran Saya');
+            $this->actingAs($pelamar)->get(route('dashboard.profile'))
+                ->assertOk()
+                ->assertSee('Lamaran Saya')
+                ->assertSee(route('dashboard.applications'), false);
+        }
     }
 
     public function test_pelamar_masuk_tampil_jika_ada_pelamar_di_lowongan_miliknya(): void
