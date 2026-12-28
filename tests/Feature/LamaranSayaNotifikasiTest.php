@@ -279,11 +279,18 @@ class LamaranSayaNotifikasiTest extends TestCase
         $pengguna->notify(new LaporanStatusDiperbarui($laporanSaya, Laporan::STATUS_MENUNGGU, Laporan::STATUS_SELESAI));
         $orangLain->notify(new LaporanStatusDiperbarui($laporanOrangLain, Laporan::STATUS_MENUNGGU, Laporan::STATUS_SELESAI));
 
+        $notifikasiSaya = $pengguna->fresh()->notifications()->firstOrFail();
+        $notifikasiOrangLain = $orangLain->fresh()->notifications()->firstOrFail();
+        $notifikasiSaya->update(['data' => array_merge($notifikasiSaya->data, ['pesan' => 'Pesan khusus pemilik akun'])]);
+        $notifikasiOrangLain->update(['data' => array_merge($notifikasiOrangLain->data, ['pesan' => 'Pesan rahasia akun lain'])]);
+
         $this->actingAs($pengguna)
             ->get(route('dashboard.notifications'))
             ->assertOk()
             ->assertSee('Status Laporan Diperbarui')
-            ->assertSee($pengguna->name);
+            ->assertSee('Pesan khusus pemilik akun')
+            ->assertDontSee('Pesan rahasia akun lain')
+            ->assertDontSee($notifikasiOrangLain->id, false);
     }
 
     public function test_tc20_tc22_notifikasi_akun_lain_tidak_dapat_diakses_atau_ditandai_dibaca(): void

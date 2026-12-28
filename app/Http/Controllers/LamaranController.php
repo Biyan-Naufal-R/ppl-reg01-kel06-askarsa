@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreLamaranRequest;
 use App\Models\Lamaran;
 use App\Models\Lowongan;
+use App\Notifications\LamaranBaruMasuk;
 use App\Notifications\LamaranDirespon;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -52,7 +53,7 @@ class LamaranController extends Controller
 
         try {
             DB::transaction(function () use ($user, $lowongan, $path, $nama, $request): void {
-                Lamaran::create([
+                $lamaran = Lamaran::create([
                     'user_id' => $user->id,
                     'lowongan_id' => $lowongan->id,
                     'nama_pelamar' => $user->name,
@@ -62,6 +63,8 @@ class LamaranController extends Controller
                     'pesan' => $request->string('pesan')->toString() ?: null,
                     'status' => Lamaran::STATUS_MENUNGGU,
                 ]);
+
+                $lowongan->user?->notify(new LamaranBaruMasuk($lamaran->load(['lowongan', 'user'])));
             });
         } catch (QueryException $e) {
             $this->hapusCv($path);
@@ -132,7 +135,8 @@ class LamaranController extends Controller
             })
             ->when(in_array($status, array_keys(Lamaran::labelStatus()), true), fn ($query) => $query->where('status', $status))
             ->latest()
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
 
         return view('dashboard.candidates', [
             'lamarans' => $lamarans,

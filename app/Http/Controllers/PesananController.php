@@ -8,6 +8,8 @@ use App\Models\MasterKategori;
 use App\Models\ProfilJasa;
 use App\Support\MasterData;
 use App\Models\User;
+use App\Notifications\PesananBaruMasuk;
+use App\Notifications\PesananDibatalkanPenyedia;
 use App\Notifications\PesananDirespon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -119,6 +121,8 @@ class PesananController extends Controller
             'status' => Pesanan::STATUS_MENUNGGU,
         ]);
 
+        $penyedia->notify(new PesananBaruMasuk($pesanan->load('pelanggan')));
+
         return redirect()->route('pesanan.show', $pesanan)
             ->with('sukses', 'Pesanan berhasil dibuat.');
     }
@@ -167,12 +171,11 @@ class PesananController extends Controller
         $pesanan->load(['pelanggan', 'penyedia']);
         $userId = (int) $request->user()->id;
 
-        // Membuka detail menandai notifikasi terkait sebagai sudah dibaca.
-        foreach ($request->user()->unreadNotifications as $notifikasi) {
-            if (($notifikasi->data['pesanan_id'] ?? null) === $pesanan->id) {
-                $notifikasi->markAsRead();
-            }
-        }
+        // Membuka detail menandai notifikasi terkait sebagai sudah dibaca (1 query, hanya milik user login).
+        $request->user()
+            ->unreadNotifications()
+            ->where('data->pesanan_id', $pesanan->id)
+            ->update(['read_at' => now()]);
 
         return view('pesanan.show', [
             'pesanan' => $pesanan,
@@ -306,6 +309,8 @@ class PesananController extends Controller
                 Pesanan::STATUS_DIBATALKAN,
                 $statusSebelumnya,
             ));
+
+            $terkunci->penyedia->notify(new PesananDibatalkanPenyedia($terkunci->fresh('pelanggan')));
         });
 
         return back()->with('sukses', 'Pesanan dibatalkan.');

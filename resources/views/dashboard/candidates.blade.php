@@ -74,6 +74,8 @@
                 @endforelse
             </tbody>
         </table>
+
+        <div class="mt-5 border-t border-slate-100 pt-4">{{ $lamarans->links() }}</div>
     </div>
 </section>
 @endsection
