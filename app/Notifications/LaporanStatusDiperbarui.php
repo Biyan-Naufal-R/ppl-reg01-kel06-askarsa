@@ -28,14 +28,19 @@ class LaporanStatusDiperbarui extends Notification
     public function toArray(object $notifiable): array
     {
         $statusBaru = $this->statusBaru ?? $this->laporan->status;
-        $label = config('laporan.status.'.$statusBaru, $statusBaru);
+
+        $pesan = match ($statusBaru) {
+            Laporan::STATUS_SEDANG_DITINJAU => 'Laporan Anda sedang ditinjau.',
+            Laporan::STATUS_SELESAI => 'Laporan Anda telah selesai ditinjau.',
+            default => 'Status laporan Anda diperbarui.',
+        };
 
         return [
             'type' => 'laporan_status',
             'entity_type' => 'laporan',
             'entity_id' => $this->laporan->id,
             'judul' => 'Status Laporan Diperbarui',
-            'pesan' => 'Laporan Anda telah berubah menjadi '.$label.'.',
+            'pesan' => $pesan,
             'status_from' => $this->statusSebelumnya,
             'status_to' => $statusBaru,
             'status' => $statusBaru,

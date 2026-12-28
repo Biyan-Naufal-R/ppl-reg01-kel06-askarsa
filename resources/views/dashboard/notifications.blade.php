@@ -30,7 +30,7 @@
                         <div>
                             <h2 class="text-sm font-bold {{ $belumDibaca ? 'text-askarsa-ink' : 'text-slate-600' }}">{{ $notifikasi->data['judul'] ?? 'Notifikasi' }}</h2>
                             <p class="mt-1 text-sm text-slate-600">{{ $notifikasi->data['pesan'] ?? '' }}</p>
-                            <p class="mt-2 text-xs text-slate-400">{{ $notifikasi->created_at?->translatedFormat('d M Y, H:i') }} · {{ $belumDibaca ? 'Belum dibaca' : 'Dibaca' }}</p>
+                            <p class="mt-2 text-xs text-slate-400">{{ $notifikasi->created_at?->translatedFormat('d M Y, H:i') }} - {{ $belumDibaca ? 'Belum dibaca' : 'Dibaca' }}</p>
                         </div>
                     </div>
                     <div class="flex flex-wrap gap-3 text-xs font-semibold">

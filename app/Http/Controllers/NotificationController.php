@@ -57,7 +57,7 @@ class NotificationController extends Controller
 
     public function tandaiSemuaDibaca(Request $request): RedirectResponse
     {
-        $request->user()->unreadNotifications->each->markAsRead();
+        $request->user()->unreadNotifications()->update(['read_at' => now()]);
 
         return back()->with('status', 'Semua notifikasi ditandai sudah dibaca.');
     }

@@ -25,12 +25,14 @@ class PesananDirespon extends Notification
     /** @return array<string, mixed> */
     public function toArray(object $notifiable): array
     {
-        $label = match ($this->status) {
-            Pesanan::STATUS_DIPROSES => 'Diproses',
-            Pesanan::STATUS_DITOLAK => 'Ditolak',
-            Pesanan::STATUS_SELESAI => 'Selesai',
-            Pesanan::STATUS_DIBATALKAN => 'Dibatalkan',
-            default => ucfirst($this->status),
+        $judul = $this->pesanan->judul;
+
+        $pesan = match ($this->status) {
+            Pesanan::STATUS_DIPROSES => 'Pesanan jasa '.$judul.' Anda sedang dikerjakan.',
+            Pesanan::STATUS_DITOLAK => 'Mohon maaf, pesanan jasa '.$judul.' Anda ditolak penyedia.',
+            Pesanan::STATUS_SELESAI => 'Pesanan jasa '.$judul.' Anda telah selesai.',
+            Pesanan::STATUS_DIBATALKAN => 'Pesanan jasa '.$judul.' Anda telah dibatalkan.',
+            default => 'Status pesanan jasa '.$judul.' Anda diperbarui.',
         };
 
         return [
@@ -39,7 +41,7 @@ class PesananDirespon extends Notification
             'entity_id' => $this->pesanan->id,
             'pesanan_id' => $this->pesanan->id,
             'judul' => 'Status Pesanan Diperbarui',
-            'pesan' => 'Pesanan jasa "'.$this->pesanan->judul.'" Anda telah berubah menjadi '.$label.'.',
+            'pesan' => $pesan,
             'status_from' => $this->statusSebelumnya,
             'status_to' => $this->status,
             'status' => $this->status,

@@ -1,5 +1,5 @@
 @php
-    $notifikasiBelumDibaca = auth()->check() ? auth()->user()->unreadNotifications : collect();
+    $jumlahNotifikasiBelumDibaca = auth()->check() ? auth()->user()->unreadNotifications()->count() : 0;
     $notifikasiTerbaru = auth()->check()
         ? auth()->user()->notifications()->latest()->take(5)->get()
         : collect();
@@ -39,15 +39,15 @@
                         class="relative inline-flex size-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 hover:bg-slate-100"
                     >
                         <svg class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 0 1-6 0"/></svg>
-                        @if($notifikasiBelumDibaca->isNotEmpty())
-                            <span class="absolute -right-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">{{ $notifikasiBelumDibaca->count() > 99 ? '99+' : $notifikasiBelumDibaca->count() }}</span>
+                        @if($jumlahNotifikasiBelumDibaca > 0)
+                            <span class="absolute -right-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white">{{ $jumlahNotifikasiBelumDibaca > 99 ? '99+' : $jumlahNotifikasiBelumDibaca }}</span>
                         @endif
                     </button>
 
                     <div id="notification-menu" class="absolute right-0 mt-2 hidden w-80 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
                         <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
                             <p class="text-sm font-bold text-askarsa-ink">Notifikasi</p>
-                            @if($notifikasiBelumDibaca->isNotEmpty())
+                            @if($jumlahNotifikasiBelumDibaca > 0)
                                 <form method="POST" action="{{ route('dashboard.notifications.baca-semua') }}">
                                     @csrf
                                     <button class="text-xs font-semibold text-askarsa hover:underline">Tandai semua dibaca</button>
@@ -89,8 +89,8 @@
                             </span>
                         @endif
                         <span class="hidden max-w-36 truncate md:inline">{{ auth()->user()->name }}</span>
-                        @if($notifikasiBelumDibaca->isNotEmpty())
-                            <span class="size-2 rounded-full bg-red-500" title="{{ $notifikasiBelumDibaca->count() }} notifikasi belum dibaca" aria-label="{{ $notifikasiBelumDibaca->count() }} notifikasi belum dibaca"></span>
+                        @if($jumlahNotifikasiBelumDibaca > 0)
+                            <span class="size-2 rounded-full bg-red-500" title="{{ $jumlahNotifikasiBelumDibaca }} notifikasi belum dibaca" aria-label="{{ $jumlahNotifikasiBelumDibaca }} notifikasi belum dibaca"></span>
                         @endif
                         <svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                             <path fill-rule="evenodd" d="M5.22 7.47a.75.75 0 0 1 1.06 0L10 11.19l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.53a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
@@ -104,7 +104,7 @@
                         </div>
                         <div class="border-b border-slate-100 px-4 py-2">
                             <a href="{{ route('dashboard.notifications') }}" class="block text-xs font-semibold text-askarsa hover:underline">
-                                Notifikasi{{ $notifikasiBelumDibaca->isNotEmpty() ? ' ('.$notifikasiBelumDibaca->count().')' : '' }}
+                                Notifikasi{{ $jumlahNotifikasiBelumDibaca > 0 ? ' ('.$jumlahNotifikasiBelumDibaca.')' : '' }}
                             </a>
                         </div>
                         <div class="p-2 text-sm">

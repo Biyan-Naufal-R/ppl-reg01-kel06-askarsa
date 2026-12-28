@@ -28,8 +28,14 @@ class LamaranDirespon extends Notification
     public function toArray(object $notifiable): array
     {
         $statusBaru = $this->statusBaru ?? $this->lamaran->status;
-        $label = Lamaran::labelStatus()[$statusBaru] ?? $statusBaru;
         $judulLowongan = $this->lamaran->lowongan?->judul ?? 'Lowongan';
+
+        $pesan = match ($statusBaru) {
+            Lamaran::STATUS_DIPROSES => 'Lamaran Anda untuk lowongan '.$judulLowongan.' sedang diproses.',
+            Lamaran::STATUS_DITERIMA => 'Selamat, lamaran Anda untuk lowongan '.$judulLowongan.' diterima!',
+            Lamaran::STATUS_DITOLAK => 'Mohon maaf, lamaran Anda untuk lowongan '.$judulLowongan.' tidak diterima. Tetap semangat, ya!',
+            default => 'Status lamaran Anda untuk lowongan '.$judulLowongan.' diperbarui.',
+        };
 
         return [
             'type' => 'lamaran_status',
@@ -37,7 +43,7 @@ class LamaranDirespon extends Notification
             'entity_id' => $this->lamaran->id,
             'lamaran_id' => $this->lamaran->id,
             'judul' => 'Status Lamaran Diperbarui',
-            'pesan' => 'Lamaran Anda untuk lowongan "'.$judulLowongan.'" telah berubah menjadi '.$label.'.',
+            'pesan' => $pesan,
             'status_from' => $this->statusSebelumnya,
             'status_to' => $statusBaru,
             'status' => $statusBaru,
