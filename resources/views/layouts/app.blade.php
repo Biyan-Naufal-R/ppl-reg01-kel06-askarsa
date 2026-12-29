@@ -27,9 +27,11 @@
 
     @auth
         <div class="flex min-h-[calc(100vh-64px)]">
-            @unless (auth()->user()->isAdmin())
+            @if (auth()->user()->isAdmin())
+                @include('components.admin-sidebar')
+            @else
                 @include('components.activity-sidebar')
-            @endunless
+            @endif
             <div id="sidebar-backdrop" class="fixed inset-0 z-30 hidden bg-slate-900/40 lg:hidden"></div>
             <div class="min-w-0 flex-1">
                 <main>@yield('content')</main>

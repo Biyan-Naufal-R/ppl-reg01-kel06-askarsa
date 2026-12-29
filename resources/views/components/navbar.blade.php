@@ -1,4 +1,5 @@
 @php
+    $admin = auth()->check() && auth()->user()->isAdmin();
     $jumlahNotifikasiBelumDibaca = auth()->check() ? auth()->user()->unreadNotifications()->count() : 0;
     $notifikasiTerbaru = auth()->check()
         ? auth()->user()->notifications()->latest()->take(5)->get()
@@ -12,20 +13,22 @@
                     <svg class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
                 </button>
             @endauth
-            <a href="{{ route('home') }}" class="text-xl font-black tracking-tight text-askarsa">
+            <a href="{{ $admin ? route('admin.dashboard') : route('home') }}" class="text-xl font-black tracking-tight text-askarsa">
                 ASKARSA<span class="text-askarsa-gold">.</span>
             </a>
+            @if ($admin)
+                <a href="{{ route('admin.dashboard') }}" class="text-sm font-semibold text-slate-600 hover:text-askarsa">Dashboard Admin</a>
+            @endif
         </div>
 
+        @unless ($admin)
         <nav class="hidden items-center justify-center gap-8 text-sm font-medium md:flex">
             <a href="{{ route('home') }}">Beranda</a>
             <a href="{{ route('services.index') }}">Jasa Minta Tolong</a>
             <a href="{{ route('jobs.freelance') }}">Freelance</a>
             <a href="{{ route('jobs.fulltime') }}">Full-Time</a>
-            @if (auth()->check() && auth()->user()->isAdmin())
-                <a href="{{ route('admin.dashboard') }}">Dashboard Admin</a>
-            @endif
         </nav>
+        @endunless
 
         <div class="flex items-center justify-end gap-3 justify-self-end">
             @auth
@@ -110,9 +113,6 @@
                         <div class="p-2 text-sm">
                             <a class="block rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('dashboard.profile') }}">Profil saya</a>
                             <a class="block rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('dashboard.edit-profile') }}">Edit profil / akun</a>
-                            @if (auth()->user()->isAdmin())
-                                <a class="block rounded-lg px-3 py-2 font-semibold text-askarsa hover:bg-slate-50" href="{{ route('admin.dashboard') }}">Dashboard Admin</a>
-                            @endif
                             <form method="post" action="{{ route('logout') }}">
                                 @csrf
                                 <button class="w-full rounded-lg px-3 py-2 text-left text-red-700 hover:bg-red-50">Logout</button>
@@ -125,19 +125,19 @@
                 <a class="btn-primary !px-4 !py-2" href="{{ route('register') }}">Daftar</a>
             @endauth
 
-            <button type="button" class="md:hidden" data-menu-toggle="#mobile-menu" aria-label="Buka menu">☰</button>
+            @unless ($admin)
+                <button type="button" class="md:hidden" data-menu-toggle="#mobile-menu" aria-label="Buka menu">☰</button>
+            @endunless
         </div>
     </div>
 
+    @unless ($admin)
     <nav id="mobile-menu" class="hidden w-full space-y-3 px-6 pb-4 text-sm md:hidden">
         <a class="block" href="{{ route('home') }}">Beranda</a>
         <a class="block" href="{{ route('services.index') }}">Jasa Minta Tolong</a>
         <a class="block" href="{{ route('jobs.freelance') }}">Freelance</a>
         <a class="block" href="{{ route('jobs.fulltime') }}">Full-Time</a>
         @auth
-            @if (auth()->user()->isAdmin())
-                <a class="block font-bold text-askarsa" href="{{ route('admin.dashboard') }}">Dashboard Admin</a>
-            @endif
             <a class="block" href="{{ route('dashboard.profile') }}">Profil saya</a>
             <a class="block" href="{{ route('dashboard.edit-profile') }}">Edit profil / akun</a>
             <form method="post" action="{{ route('logout') }}">
@@ -149,4 +149,5 @@
             <a class="block" href="{{ route('register') }}">Daftar</a>
         @endauth
     </nav>
+    @endunless
 </header>

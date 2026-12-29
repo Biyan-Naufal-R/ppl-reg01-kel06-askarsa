@@ -4,7 +4,9 @@
     $filters = $filters ?? [];
     $adaFilter = ! empty(array_filter($filters, fn ($nilai) => $nilai !== null && $nilai !== ''));
 @endphp
-<section class="bg-askarsa-mint py-10"><div class="container-app"><div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between"><div><p class="text-xs text-slate-500">Beranda / Freelance</p><p class="eyebrow mt-6">Katalog freelance</p><h1 class="mt-2 text-4xl font-black">Keahlian Anda, peluang berikutnya.</h1><p class="muted mt-2">Temukan peluang kerja dari pemberi kerja lokal di Kabupaten Banyumas.</p></div><a href="{{ auth()->check() ? route('dashboard.create-job', ['kategori' => 'Freelance']) : route('login') }}" class="btn-primary w-full shrink-0 md:w-auto">Pasang lowongan freelance</a></div>
+<section class="bg-askarsa-mint py-10"><div class="container-app"><div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between"><div><p class="text-xs text-slate-500">Beranda / Freelance</p><p class="eyebrow mt-6">Katalog freelance</p><h1 class="mt-2 text-4xl font-black">Keahlian Anda, peluang berikutnya.</h1><p class="muted mt-2">Temukan peluang kerja dari pemberi kerja lokal di Kabupaten Banyumas.</p></div>@unless (auth()->check() && auth()->user()->isAdmin())
+<a href="{{ auth()->check() ? route('dashboard.create-job', ['kategori' => 'Freelance']) : route('login') }}" class="btn-primary w-full shrink-0 md:w-auto">Pasang lowongan freelance</a>
+@endunless</div>
 <form method="GET" action="{{ route('jobs.freelance') }}" class="mt-6 flex gap-3">
     <input class="field" type="search" name="q" value="{{ old('q', $filters['q'] ?? '') }}" placeholder="Cari judul atau pemberi kerja">
     @foreach(['kecamatan','kategori','metode','jenis','gaji_min','gaji_max'] as $kunci)
@@ -106,7 +108,9 @@
                 <h1 class="mt-2 text-4xl font-black">Temukan tempat Anda bertumbuh.</h1>
                 <p class="muted mt-2">Temukan peluang kerja dari pemberi kerja lokal di Kabupaten Banyumas.</p>
             </div>
+            @unless (auth()->check() && auth()->user()->isAdmin())
             <a href="{{ auth()->check() ? route('dashboard.create-job', ['kategori' => 'Full-Time']) : route('login') }}" class="btn-primary w-full shrink-0 md:w-auto">Pasang lowongan full-time</a>
+            @endunless
         </div>
         <form method="GET" action="{{ route('jobs.fulltime') }}" class="mt-6 flex gap-3">
             <input class="field" type="search" name="q" value="{{ old('q', $filters['q'] ?? '') }}" placeholder="Cari judul atau pemberi kerja">

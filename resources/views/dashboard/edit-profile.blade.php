@@ -90,6 +90,7 @@
                     @error('domisili')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                 </div>
 
+                @unless ($user->isAdmin())
                 <div class="flex items-center justify-between gap-4 rounded-lg border border-slate-200 bg-askarsa-mint/60 p-4">
                     <div>
                         <p class="text-sm font-bold text-askarsa-ink">Status profil jasa</p>
@@ -164,6 +165,7 @@
                         <button class="btn-primary" type="submit">Simpan</button>
                     </div>
                 </div>
+                @endunless
             </section>
 
             <section id="password-settings" class="card space-y-5">

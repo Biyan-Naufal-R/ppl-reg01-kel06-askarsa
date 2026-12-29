@@ -14,7 +14,9 @@
     <div class="mt-6 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 class="font-bold text-askarsa-ink">{{ $page }}</h2>
-            <a class="btn-primary !px-4 !py-2 !text-sm" href="{{ route('dashboard.create-job') }}">Buat Lowongan</a>
+            @unless (auth()->user()->isAdmin())
+                <a class="btn-primary !px-4 !py-2 !text-sm" href="{{ route('dashboard.create-job') }}">Buat Lowongan</a>
+            @endunless
         </div>
         <div class="mt-5 flex flex-wrap gap-3">
             <input class="field max-w-sm" placeholder="Cari judul atau nama">

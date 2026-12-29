@@ -54,6 +54,7 @@
                 <p class="muted mt-4">Durasi proyek</p><p class="text-sm font-semibold">{{ $job['durasi'] }}</p>
             @endif
 
+            @unless (auth()->check() && auth()->user()->isAdmin())
             @if($errors->has('lamaran'))
                 <p class="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{{ $errors->first('lamaran') }}</p>
             @endif
@@ -78,6 +79,7 @@
             @else
                 <a href="{{ route('login') }}" class="btn-primary mt-6 w-full">Lamar Sekarang</a>
             @endif
+            @endunless
             @auth
                 @if ($lowongan && (int) $lowongan->user_id !== (int) auth()->id())
                     <a href="{{ route('laporan.create.lowongan', $lowongan) }}" class="btn-secondary mt-3 w-full">Laporkan Lowongan</a>

@@ -27,6 +27,16 @@ class AccountController extends Controller
     public function update(Request $request): RedirectResponse
     {
         $user = $request->user();
+
+        if ($user->isAdmin() && ($request->boolean('jasa_aktif')
+            || $request->exists('nama_profil')
+            || $request->exists('tarif')
+            || $request->exists('kategori')
+            || $request->exists('deskripsi')
+            || $request->exists('tersedia'))) {
+            abort(403, 'Administrator tidak dapat membuat atau mengaktifkan profil jasa.');
+        }
+
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
@@ -38,7 +48,7 @@ class AccountController extends Controller
             $rules['current_password'] = ['required', 'current_password'];
         }
 
-        $jasaAktif = $request->boolean('jasa_aktif');
+        $jasaAktif = ! $user->isAdmin() && $request->boolean('jasa_aktif');
         $tersedia = $request->boolean('tersedia', true);
 
         if ($jasaAktif && $user->profilJasa()->where('dinonaktifkan_admin', true)->exists()) {
@@ -101,7 +111,7 @@ class AccountController extends Controller
                     'ditahan_pesanan' => $ditahanPesanan,
                 ]
             );
-        } elseif ($user->profilJasa) {
+        } elseif ($user->profilJasa && ! $user->isAdmin()) {
             $user->profilJasa->update(['aktif' => false]);
         }
 

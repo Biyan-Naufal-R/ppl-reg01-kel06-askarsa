@@ -12,7 +12,9 @@
 
     <div class="mt-6 flex flex-wrap items-center justify-between gap-3">
         <p class="text-sm text-slate-500">{{ $total }} lowongan • {{ $aktif }} masih menerima lamaran</p>
-        <a href="{{ route('dashboard.create-job') }}" class="btn-primary">Buat Lowongan</a>
+        @unless (auth()->user()->isAdmin())
+            <a href="{{ route('dashboard.create-job') }}" class="btn-primary">Buat Lowongan</a>
+        @endunless
     </div>
 
     <div class="card mt-6 overflow-x-auto">
@@ -53,9 +55,11 @@
                         <td class="p-3">
                             <div class="flex flex-wrap gap-2 text-xs font-semibold">
                                 <a class="text-askarsa" href="{{ route('jobs.show', $item->slug) }}">Detail →</a>
-                                <a class="text-slate-600 hover:text-askarsa" href="{{ route('dashboard.create-job.edit', $item) }}">Edit</a>
-                                <form method="POST" action="{{ route('dashboard.posts.toggle', $item) }}">@csrf<button class="text-slate-600 hover:text-askarsa">{{ $item->status === 'nonaktif' ? 'Aktifkan' : 'Nonaktifkan' }}</button></form>
-                                <form method="POST" action="{{ route('dashboard.posts.tutup', $item) }}">@csrf<button class="text-slate-600 hover:text-askarsa">{{ $item->status === 'ditutup' ? 'Buka' : 'Tutup' }}</button></form>
+                                @unless (auth()->user()->isAdmin())
+                                    <a class="text-slate-600 hover:text-askarsa" href="{{ route('dashboard.create-job.edit', $item) }}">Edit</a>
+                                    <form method="POST" action="{{ route('dashboard.posts.toggle', $item) }}">@csrf<button class="text-slate-600 hover:text-askarsa">{{ $item->status === 'nonaktif' ? 'Aktifkan' : 'Nonaktifkan' }}</button></form>
+                                    <form method="POST" action="{{ route('dashboard.posts.tutup', $item) }}">@csrf<button class="text-slate-600 hover:text-askarsa">{{ $item->status === 'ditutup' ? 'Buka' : 'Tutup' }}</button></form>
+                                @endunless
                             </div>
                         </td>
                     </tr>
