@@ -113,8 +113,6 @@
                             @if (auth()->user()->isAdmin())
                                 <a class="block rounded-lg px-3 py-2 font-semibold text-askarsa hover:bg-slate-50" href="{{ route('admin.dashboard') }}">Dashboard Admin</a>
                             @endif
-                            <a class="block rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('dashboard.reports') }}">Laporan saya</a>
-                            <a class="block rounded-lg px-3 py-2 hover:bg-slate-50" href="{{ route('dashboard.applications') }}">Riwayat Lamaran</a>
                             <form method="post" action="{{ route('logout') }}">
                                 @csrf
                                 <button class="w-full rounded-lg px-3 py-2 text-left text-red-700 hover:bg-red-50">Logout</button>
@@ -142,8 +140,6 @@
             @endif
             <a class="block" href="{{ route('dashboard.profile') }}">Profil saya</a>
             <a class="block" href="{{ route('dashboard.edit-profile') }}">Edit profil / akun</a>
-            <a class="block" href="{{ route('dashboard.reports') }}">Laporan saya</a>
-            <a class="block" href="{{ route('dashboard.applications') }}">Riwayat Lamaran</a>
             <form method="post" action="{{ route('logout') }}">
                 @csrf
                 <button class="text-red-700">Logout</button>

@@ -41,7 +41,6 @@ class ActivitySidebarComposer
 
             $menu['lamaran'] = Lamaran::query()
                 ->where('user_id', $id)
-                ->whereIn('status', [Lamaran::STATUS_MENUNGGU, Lamaran::STATUS_DIPROSES])
                 ->exists();
 
             $menu['pelamar'] = Lamaran::query()

@@ -275,7 +275,7 @@ class NotifikasiPenerimaTeksTest extends TestCase
         $this->assertSame(0, $pesanan->penyedia->fresh()->notifications()->count());
     }
 
-    public function test_riwayat_lamaran_tetap_bisa_dibuka_lewat_dropdown_profil(): void
+    public function test_halaman_lamaran_saya_tetap_menampilkan_semua_status(): void
     {
         Storage::fake('local');
         $pemilik = User::factory()->create();
@@ -286,7 +286,8 @@ class NotifikasiPenerimaTeksTest extends TestCase
         $this->actingAs($pelamar)
             ->get(route('dashboard.applications'))
             ->assertOk()
-            ->assertSee('Riwayat Lamaran')
+            ->assertSee('Lamaran Saya')
+            ->assertDontSee('Riwayat Lamaran')
             ->assertSee(route('dashboard.applications'), false)
             ->assertSee($diterima->lowongan->judul)
             ->assertSee($ditolak->lowongan->judul)

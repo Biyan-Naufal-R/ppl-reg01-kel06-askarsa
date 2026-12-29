@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -36,21 +37,72 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($user);
     }
 
+    private function bagianMenu(string $html, string $id, string $akhir): string
+    {
+        $mulai = strpos($html, 'id="'.$id.'"');
+        if ($mulai === false) {
+            return '';
+        }
+
+        $selesai = strpos($html, $akhir, $mulai);
+
+        return $selesai === false ? substr($html, $mulai) : substr($html, $mulai, $selesai - $mulai);
+    }
+
     public function test_authenticated_user_sees_the_account_menu(): void
     {
         $user = User::factory()->create([
             'name' => 'Ayu Pratama',
             'email' => 'ayu@example.com',
         ]);
+        $user->notifications()->create([
+            'id' => Str::uuid()->toString(),
+            'type' => 'laporan_status',
+            'data' => ['judul' => 'Notifikasi Uji', 'pesan' => 'Pesan uji'],
+        ]);
 
-        $this->actingAs($user)
+        $html = $this->actingAs($user)
             ->get(route('home'))
             ->assertOk()
             ->assertSee('Ayu Pratama')
             ->assertSee('ayu@example.com')
             ->assertSee('Profil saya')
             ->assertSee('Edit profil / akun')
-            ->assertSee(route('logout'), false);
+            ->assertSee(route('logout'), false)
+            ->getContent();
+
+        $dropdown = $this->bagianMenu($html, 'account-menu', 'data-menu-toggle');
+        $mobile = $this->bagianMenu($html, 'mobile-menu', '</header>');
+
+        foreach ([$dropdown, $mobile] as $menu) {
+            $this->assertStringContainsString('Profil saya', $menu);
+            $this->assertStringContainsString('Edit profil / akun', $menu);
+            $this->assertStringContainsString(route('logout'), $menu);
+            $this->assertStringNotContainsString('Laporan saya', $menu);
+            $this->assertStringNotContainsString('Riwayat Lamaran', $menu);
+            $this->assertStringNotContainsString('Dashboard Admin', $menu);
+        }
+
+        $this->assertStringContainsString('Notifikasi', $dropdown);
+        $this->assertStringContainsString('notifikasi belum dibaca', $html);
+    }
+
+    public function test_admin_still_sees_admin_menu_in_dropdown_and_mobile_menu(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $html = $this->actingAs($admin)
+            ->get(route('home'))
+            ->assertOk()
+            ->getContent();
+
+        $dropdown = $this->bagianMenu($html, 'account-menu', 'data-menu-toggle');
+        $mobile = $this->bagianMenu($html, 'mobile-menu', '</header>');
+
+        foreach ([$dropdown, $mobile] as $menu) {
+            $this->assertStringContainsString('Dashboard Admin', $menu);
+            $this->assertStringContainsString(route('admin.dashboard'), $menu);
+        }
     }
 
     public function test_authenticated_user_can_log_out(): void
