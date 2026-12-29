@@ -42,7 +42,9 @@
                 <a href="{{ route('login') }}" class="btn-primary mt-6 w-full">Pesan Jasa</a>
                 <a href="{{ route('login') }}" class="btn-secondary mt-3 w-full">Laporkan Profil</a>
             @else
-                @if ($penyedia && (int) $penyedia->id === (int) auth()->id())
+                @if (auth()->user()->isAdmin())
+                    <p class="mt-6 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">Akun administrator tidak dapat memesan jasa.</p>
+                @elseif ($penyedia && (int) $penyedia->id === (int) auth()->id())
                     <p class="mt-6 rounded-lg bg-askarsa-mint p-3 text-sm text-askarsa-ink">Ini jasa milik Anda sendiri.</p>
                     <button class="btn-primary mt-3 w-full opacity-50" type="button" disabled>Pesan Jasa</button>
                 @elseif (auth()->user()->punyaJasaAktif())

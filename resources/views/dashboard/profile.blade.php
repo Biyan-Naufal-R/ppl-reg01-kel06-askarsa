@@ -54,7 +54,7 @@
             </dl>
         </div>
 
-        @if ($user->profilJasa)
+        @if ($user->profilJasa && ! $user->isAdmin())
             <div class="card mt-6">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>

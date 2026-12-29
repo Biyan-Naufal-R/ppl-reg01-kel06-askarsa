@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Route;
 
 // Penyelesaian dan riwayat pesanan (F-05)
 Route::middleware('auth')->prefix('pesanan')->name('pesanan.')->group(function () {
-    Route::post('/', [PesananController::class, 'store'])->name('store');
+    Route::post('/', [PesananController::class, 'store'])->middleware('non_admin')->name('store');
     Route::get('/riwayat', fn () => redirect()->route('dashboard.pesanan.riwayat'))->name('riwayat');
     Route::get('/{pesanan}', [PesananController::class, 'show'])->name('show');
     Route::post('/{pesanan}/terima', [PesananController::class, 'terima'])->name('terima');
@@ -27,13 +27,13 @@ Route::middleware('auth')->prefix('pesanan')->name('pesanan.')->group(function (
 Route::get('/',[PageController::class,'home'])->name('home');
 Route::get('/jasa',[PageController::class,'services'])->name('services.index');
 Route::get('/jasa/{slug}',[PageController::class,'service'])->name('services.show');
-Route::middleware('auth')->get('/jasa/{slug}/pesan',[PesananController::class,'create'])->name('pesanan.create');
+Route::middleware(['auth', 'non_admin'])->get('/jasa/{slug}/pesan',[PesananController::class,'create'])->name('pesanan.create');
 Route::get('/freelance',fn()=>app(PageController::class)->jobs(request(),'freelance'))->name('jobs.freelance');
 Route::get('/full-time',fn()=>app(PageController::class)->jobs(request(),'fulltime'))->name('jobs.fulltime');
 Route::get('/lowongan/{slug}',[PageController::class,'job'])->name('jobs.show');
 Route::middleware('auth')->group(function(){
-    Route::get('/lowongan/{slug}/lamar',[LamaranController::class,'create'])->name('lamaran.create');
-    Route::post('/lowongan/{slug}/lamar',[LamaranController::class,'store'])->name('lamaran.store');
+    Route::get('/lowongan/{slug}/lamar',[LamaranController::class,'create'])->middleware('non_admin')->name('lamaran.create');
+    Route::post('/lowongan/{slug}/lamar',[LamaranController::class,'store'])->middleware('non_admin')->name('lamaran.store');
     Route::get('/lamaran/{lamaran}',[LamaranController::class,'show'])->name('lamaran.show');
     Route::get('/lamaran/{lamaran}/cv',[LamaranController::class,'downloadCv'])->name('lamaran.cv');
     Route::post('/lamaran/{lamaran}/proses',[LamaranController::class,'proses'])->name('lamaran.proses');
@@ -61,20 +61,20 @@ Route::middleware('auth')->prefix('aktivitas')->name('dashboard.')->group(functi
     Route::get('/edit-profile/foto-profil', [AccountController::class, 'showProfilePhoto'])->name('profile.photo');
     Route::post('/edit-profile/foto-profil', [AccountController::class, 'updateProfilePhoto'])->name('profile.photo.update');
     Route::delete('/edit-profile/foto-profil', [AccountController::class, 'destroyProfilePhoto'])->name('profile.photo.destroy');
-    Route::get('/service-form', fn () => redirect()->route('dashboard.edit-profile'))->name('service-form');
+    Route::get('/service-form', fn () => redirect()->route('dashboard.edit-profile'))->middleware('non_admin')->name('service-form');
 
     Route::get('/pesanan-jasa', [PesananController::class, 'pesananProses'])->name('pesanan.proses');
     Route::get('/pesanan-jasa/riwayat', [PesananController::class, 'pesananRiwayat'])->name('pesanan.riwayat');
     Route::get('/permintaan-jasa-masuk', [PesananController::class, 'permintaanProses'])->name('permintaan.proses');
     Route::get('/permintaan-jasa-masuk/riwayat', [PesananController::class, 'permintaanRiwayat'])->name('permintaan.riwayat');
 
-    Route::get('/create-job', [LowonganController::class, 'create'])->name('create-job');
-    Route::post('/create-job', [LowonganController::class, 'store'])->name('create-job.store');
-    Route::get('/create-job/{lowongan}/edit', [LowonganController::class, 'edit'])->name('create-job.edit');
-    Route::put('/create-job/{lowongan}', [LowonganController::class, 'update'])->name('create-job.update');
+    Route::get('/create-job', [LowonganController::class, 'create'])->middleware('non_admin')->name('create-job');
+    Route::post('/create-job', [LowonganController::class, 'store'])->middleware('non_admin')->name('create-job.store');
+    Route::get('/create-job/{lowongan}/edit', [LowonganController::class, 'edit'])->middleware('non_admin')->name('create-job.edit');
+    Route::put('/create-job/{lowongan}', [LowonganController::class, 'update'])->middleware('non_admin')->name('create-job.update');
     Route::get('/posts', [LowonganController::class, 'index'])->name('posts');
-    Route::post('/posts/{lowongan}/toggle', [LowonganController::class, 'toggleStatus'])->name('posts.toggle');
-    Route::post('/posts/{lowongan}/tutup', [LowonganController::class, 'tutup'])->name('posts.tutup');
+    Route::post('/posts/{lowongan}/toggle', [LowonganController::class, 'toggleStatus'])->middleware('non_admin')->name('posts.toggle');
+    Route::post('/posts/{lowongan}/tutup', [LowonganController::class, 'tutup'])->middleware('non_admin')->name('posts.tutup');
 
     Route::get('/applications', [LamaranController::class, 'index'])->name('applications');
     Route::get('/candidates', [LamaranController::class, 'masuk'])->name('candidates');

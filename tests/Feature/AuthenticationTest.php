@@ -87,22 +87,23 @@ class AuthenticationTest extends TestCase
         $this->assertStringContainsString('notifikasi belum dibaca', $html);
     }
 
-    public function test_admin_still_sees_admin_menu_in_dropdown_and_mobile_menu(): void
+    public function test_admin_does_not_see_admin_menu_in_dropdown_or_mobile_menu(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
 
         $html = $this->actingAs($admin)
-            ->get(route('home'))
+            ->get(route('admin.dashboard'))
             ->assertOk()
             ->getContent();
 
-        $dropdown = $this->bagianMenu($html, 'account-menu', 'data-menu-toggle');
-        $mobile = $this->bagianMenu($html, 'mobile-menu', '</header>');
+        $dropdown = $this->bagianMenu($html, 'account-menu', '</header>');
 
-        foreach ([$dropdown, $mobile] as $menu) {
-            $this->assertStringContainsString('Dashboard Admin', $menu);
-            $this->assertStringContainsString(route('admin.dashboard'), $menu);
-        }
+        $this->assertStringContainsString('Profil saya', $dropdown);
+        $this->assertStringContainsString('Edit profil / akun', $dropdown);
+        $this->assertStringNotContainsString('Dashboard Admin', $dropdown);
+        $this->assertStringNotContainsString(route('admin.dashboard'), $dropdown);
+        $this->assertStringNotContainsString('id="mobile-menu"', $html);
+        $this->assertStringNotContainsString('data-menu-toggle', $html);
     }
 
     public function test_authenticated_user_can_log_out(): void
