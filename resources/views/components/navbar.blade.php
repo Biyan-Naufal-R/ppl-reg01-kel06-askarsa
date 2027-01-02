@@ -4,6 +4,12 @@
     $notifikasiTerbaru = auth()->check()
         ? auth()->user()->notifications()->latest()->take(5)->get()
         : collect();
+    $menuNavigasi = [
+        ['label' => 'Beranda', 'url' => route('home'), 'aktif' => request()->routeIs('home')],
+        ['label' => 'Jasa Minta Tolong', 'url' => route('services.index'), 'aktif' => request()->routeIs('services.*')],
+        ['label' => 'Freelance', 'url' => route('jobs.freelance'), 'aktif' => request()->routeIs('jobs.freelance')],
+        ['label' => 'Full-Time', 'url' => route('jobs.fulltime'), 'aktif' => request()->routeIs('jobs.fulltime')],
+    ];
 @endphp
 <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
     <div class="grid h-16 w-full grid-cols-[auto_1fr_auto] items-center gap-4 px-6">
@@ -16,19 +22,13 @@
             <a href="{{ $admin ? route('admin.dashboard') : route('home') }}" class="text-xl font-black tracking-tight text-askarsa">
                 ASKARSA<span class="text-askarsa-gold">.</span>
             </a>
-            @if ($admin)
-                <a href="{{ route('admin.dashboard') }}" class="text-sm font-semibold text-slate-600 hover:text-askarsa">Dashboard Admin</a>
-            @endif
         </div>
 
-        @unless ($admin)
-        <nav class="hidden items-center justify-center gap-8 text-sm font-medium md:flex">
-            <a href="{{ route('home') }}">Beranda</a>
-            <a href="{{ route('services.index') }}">Jasa Minta Tolong</a>
-            <a href="{{ route('jobs.freelance') }}">Freelance</a>
-            <a href="{{ route('jobs.fulltime') }}">Full-Time</a>
+        <nav class="hidden items-center justify-center gap-8 text-sm font-medium md:flex" aria-label="Navigasi utama">
+            @foreach ($menuNavigasi as $item)
+                <a href="{{ $item['url'] }}" class="{{ $item['aktif'] ? 'font-semibold text-askarsa' : 'text-slate-600 hover:text-askarsa' }}" @if($item['aktif']) aria-current="page" @endif>{{ $item['label'] }}</a>
+            @endforeach
         </nav>
-        @endunless
 
         <div class="flex items-center justify-end gap-3 justify-self-end">
             @auth
@@ -125,18 +125,14 @@
                 <a class="btn-primary !px-4 !py-2" href="{{ route('register') }}">Daftar</a>
             @endauth
 
-            @unless ($admin)
-                <button type="button" class="md:hidden" data-menu-toggle="#mobile-menu" aria-label="Buka menu">☰</button>
-            @endunless
+            <button type="button" class="md:hidden" data-menu-toggle="#mobile-menu" aria-label="Buka menu">☰</button>
         </div>
     </div>
 
-    @unless ($admin)
-    <nav id="mobile-menu" class="hidden w-full space-y-3 px-6 pb-4 text-sm md:hidden">
-        <a class="block" href="{{ route('home') }}">Beranda</a>
-        <a class="block" href="{{ route('services.index') }}">Jasa Minta Tolong</a>
-        <a class="block" href="{{ route('jobs.freelance') }}">Freelance</a>
-        <a class="block" href="{{ route('jobs.fulltime') }}">Full-Time</a>
+    <nav id="mobile-menu" class="hidden w-full space-y-3 px-6 pb-4 text-sm md:hidden" aria-label="Navigasi seluler">
+        @foreach ($menuNavigasi as $item)
+            <a class="block {{ $item['aktif'] ? 'font-semibold text-askarsa' : 'text-slate-600' }}" href="{{ $item['url'] }}" @if($item['aktif']) aria-current="page" @endif>{{ $item['label'] }}</a>
+        @endforeach
         @auth
             <a class="block" href="{{ route('dashboard.profile') }}">Profil saya</a>
             <a class="block" href="{{ route('dashboard.edit-profile') }}">Edit profil / akun</a>
@@ -149,5 +145,4 @@
             <a class="block" href="{{ route('register') }}">Daftar</a>
         @endauth
     </nav>
-    @endunless
 </header>

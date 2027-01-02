@@ -99,6 +99,7 @@ class LamaranController extends Controller
             })
             ->when(in_array($status, array_keys(Lamaran::labelStatus()), true), fn ($query) => $query->where('status', $status))
             ->latest()
+            ->orderBy('id')
             ->paginate(10)
             ->withQueryString();
 
@@ -135,6 +136,7 @@ class LamaranController extends Controller
             })
             ->when(in_array($status, array_keys(Lamaran::labelStatus()), true), fn ($query) => $query->where('status', $status))
             ->latest()
+            ->orderBy('id')
             ->paginate(10)
             ->withQueryString();
 
@@ -177,8 +179,9 @@ class LamaranController extends Controller
 
     private function lowonganDariSlug(string $slug): Lowongan
     {
-        $lowongan = Lowongan::where('slug', $slug)->firstOrFail();
+        $lowongan = Lowongan::with('user')->where('slug', $slug)->firstOrFail();
         abort_if($lowongan->dinonaktifkanOlehAdmin(), 404, 'Lowongan ini tidak tersedia.');
+        abort_if($lowongan->user && ! $lowongan->user->aktif, 404, 'Lowongan ini tidak tersedia.');
 
         return $lowongan;
     }
@@ -222,6 +225,10 @@ class LamaranController extends Controller
 
             if ($statusSebelumnya === $status) {
                 return 'Status lamaran sudah diperbarui.';
+            }
+
+            if ($status !== Lamaran::STATUS_DITOLAK && $terkunci->lowongan?->dinonaktifkanOlehAdmin()) {
+                return 'Lowongan ini telah dinonaktifkan oleh administrator. Lamaran yang sudah masuk hanya dapat ditolak.';
             }
 
             if (! $terkunci->bisaTransisiKe($status)) {

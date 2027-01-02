@@ -106,19 +106,30 @@ class AdminNavigasiTest extends TestCase
             $this->assertStringContainsString('aria-controls="activity-sidebar"', $header);
             $this->assertStringContainsString('ASKARSA', $header);
             $this->assertStringContainsString('href="'.route('admin.dashboard').'"', $header);
-            $this->assertMatchesRegularExpression(
-                '/<a href="'.preg_quote(route('admin.dashboard'), '/').'" class="[^"]*">Dashboard Admin<\/a>/',
+            $this->assertDoesNotMatchRegularExpression(
+                '/<a[^>]*>Dashboard Admin<\/a>/',
                 $header
             );
             $this->assertStringNotContainsString('Lihat Situs', $header);
             $this->assertStringContainsString('data-notification-toggle', $header);
             $this->assertStringContainsString('data-account-toggle', $header);
 
-            $this->assertStringNotContainsString('data-menu-toggle', $header);
-            $this->assertStringNotContainsString('id="mobile-menu"', $header);
-            $this->assertStringNotContainsString('Jasa Minta Tolong', $header);
-            $this->assertStringNotContainsString('>Freelance<', $header);
-            $this->assertStringNotContainsString('>Full-Time<', $header);
+            $this->assertStringContainsString('data-menu-toggle', $header);
+            $this->assertStringContainsString('id="mobile-menu"', $header);
+
+            $desktop = $this->bagian($header, 'aria-label="Navigasi utama"', '</nav>');
+            $mobile = $this->bagian($header, 'id="mobile-menu"', '</nav>');
+
+            foreach ([$desktop, $mobile] as $menu) {
+                $this->assertStringContainsString(route('home'), $menu);
+                $this->assertStringContainsString('Beranda', $menu);
+                $this->assertStringContainsString(route('services.index'), $menu);
+                $this->assertStringContainsString('Jasa Minta Tolong', $menu);
+                $this->assertStringContainsString(route('jobs.freelance'), $menu);
+                $this->assertStringContainsString('>Freelance<', $menu);
+                $this->assertStringContainsString(route('jobs.fulltime'), $menu);
+                $this->assertStringContainsString('>Full-Time<', $menu);
+            }
         }
     }
 
@@ -153,7 +164,8 @@ class AdminNavigasiTest extends TestCase
         $this->assertStringContainsString('id="mobile-menu"', $header);
         $this->assertStringContainsString('data-menu-toggle', $header);
         $this->assertStringContainsString('Kelola Aktivitas', $sidebar);
-        $this->assertStringContainsString('Profil Jasa Saya', $sidebar);
+        $this->assertStringNotContainsString('Profil Jasa Saya', $sidebar);
+        $this->assertStringContainsString('Postingan Saya', $sidebar);
         $this->assertStringNotContainsString('Dashboard Admin', $sidebar);
     }
 }

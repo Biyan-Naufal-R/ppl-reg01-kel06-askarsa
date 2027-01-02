@@ -54,30 +54,43 @@
             </dl>
         </div>
 
-        @if ($user->profilJasa && ! $user->isAdmin())
-            <div class="card mt-6">
-                <div class="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                        <p class="eyebrow">Profil jasa saya</p>
-                        <h2 class="mt-1 text-xl font-bold">{{ $user->profilJasa->nama_profil }}</h2>
+        @if (! $user->isAdmin())
+            @if ($user->profilJasa)
+                <div class="card mt-6">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <p class="eyebrow">Profil jasa saya</p>
+                            <h2 class="mt-1 text-xl font-bold">{{ $user->profilJasa->nama_profil }}</h2>
+                        </div>
+                        <a class="text-sm font-semibold text-askarsa hover:underline" href="{{ route('dashboard.edit-profile') }}#jasa-section">Kelola profil jasa &rarr;</a>
                     </div>
-                    <a class="text-sm font-semibold text-askarsa hover:underline" href="{{ route('dashboard.edit-profile') }}">Kelola profil jasa →</a>
+                    <dl class="mt-5 grid gap-5 sm:grid-cols-3">
+                        <div>
+                            <dt class="text-xs font-semibold tracking-wide text-slate-500">Status profil</dt>
+                            <dd class="mt-1 font-medium">{{ $user->profilJasa->aktif ? 'Aktif' : 'Nonaktif (tidak muncul di katalog)' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-semibold tracking-wide text-slate-500">Ketersediaan</dt>
+                            <dd class="mt-1 font-medium {{ $user->profilJasa->tersedia ? 'text-askarsa' : 'text-askarsa-danger' }}">{{ $user->profilJasa->tersedia ? 'Tersedia' : 'Tidak tersedia' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-semibold tracking-wide text-slate-500">Kategori bantuan</dt>
+                            <dd class="mt-1 font-medium">{{ collect($user->profilJasa->kategori ?? [])->map(fn (string $kategori) => \App\Support\MasterData::labelKategori(\App\Models\MasterKategori::GRUP_JASA, $kategori))->implode(', ') ?: '-' }}</dd>
+                        </div>
+                    </dl>
                 </div>
-                <dl class="mt-5 grid gap-5 sm:grid-cols-3">
-                    <div>
-                        <dt class="text-xs font-semibold tracking-wide text-slate-500">Status profil</dt>
-                        <dd class="mt-1 font-medium">{{ $user->profilJasa->aktif ? 'Aktif' : 'Nonaktif (tidak muncul di katalog)' }}</dd>
+            @else
+                <div class="card mt-6">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <p class="eyebrow">Profil jasa saya</p>
+                            <h2 class="mt-1 text-xl font-bold">Belum ada profil jasa</h2>
+                            <p class="muted mt-2 text-sm">Buat profil jasa agar Anda bisa menawarkan bantuan dan menerima pesanan.</p>
+                        </div>
+                        <a class="btn-primary" href="{{ route('dashboard.edit-profile') }}#jasa-section">Buat profil jasa</a>
                     </div>
-                    <div>
-                        <dt class="text-xs font-semibold tracking-wide text-slate-500">Ketersediaan</dt>
-                        <dd class="mt-1 font-medium {{ $user->profilJasa->tersedia ? 'text-askarsa' : 'text-askarsa-danger' }}">{{ $user->profilJasa->tersedia ? 'Tersedia' : 'Tidak tersedia' }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs font-semibold tracking-wide text-slate-500">Kategori bantuan</dt>
-                        <dd class="mt-1 font-medium">{{ collect($user->profilJasa->kategori ?? [])->map(fn (string $kategori) => \App\Support\MasterData::labelKategori(\App\Models\MasterKategori::GRUP_JASA, $kategori))->implode(', ') ?: '-' }}</dd>
-                    </div>
-                </dl>
-            </div>
+                </div>
+            @endif
         @endif
     </div>
 </section>

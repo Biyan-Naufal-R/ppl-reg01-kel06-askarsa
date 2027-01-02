@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
@@ -16,17 +17,17 @@ class EnsureAccountActive
         $user = $request->user();
 
         if ($user) {
-            $aktif = User::query()
+            $akun = User::query()
                 ->whereKey($user->getAuthIdentifier())
-                ->value('aktif');
+                ->first(['aktif', 'alasan_nonaktif']);
 
-            if ($aktif !== null && ! (bool) $aktif) {
+            if ($akun && ! (bool) $akun->aktif) {
                 Auth::guard('web')->logout();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();
 
                 return redirect()->route('login')
-                    ->withErrors(['email' => 'Akun Anda telah dinonaktifkan oleh administrator.']);
+                    ->withErrors(['email' => AuthenticatedSessionController::pesanAkunNonaktif($akun->alasan_nonaktif)]);
             }
         }
 

@@ -31,13 +31,19 @@
             <input class="field bg-slate-50 @error('bukti') !border-red-400 @enderror" type="file" id="bukti" name="bukti" accept=".jpg,.jpeg,.png,.pdf">
             <p class="mt-1 text-xs text-slate-500">JPG, PNG, atau PDF • maksimal 5 MB</p>
             @error('bukti')<p class="mt-1 text-xs text-red-600">{{ $message }}</p>@enderror
+            @if(!empty($sudahDilaporkan))
+                <p class="mt-2 text-xs text-red-600">
+                    {{ $pesanDuplikat }}
+                    <a href="{{ route('dashboard.reports') }}" class="font-semibold underline">Lihat laporan saya</a>
+                </p>
+            @endif
             @error('objek')<p class="mt-2 text-xs text-red-600">{{ $message }}</p>@enderror
             @error('laporan')<p class="mt-2 text-xs text-red-600">{{ $message }}</p>@enderror
 
             <div class="mt-5 rounded-lg bg-askarsa-mint p-4 text-sm text-askarsa-ink">Bukti disimpan di penyimpanan privat dan hanya dapat dibuka oleh Anda selaku pelapor (dan admin saat moderasi).</div>
 
             <div class="mt-5 flex flex-wrap gap-3">
-                <button type="submit" class="btn-primary">Kirim Laporan</button>
+                <button type="submit" class="btn-primary {{ !empty($sudahDilaporkan) ? 'pointer-events-none opacity-50' : '' }}" @disabled(!empty($sudahDilaporkan))>Kirim Laporan</button>
                 <a href="{{ url()->previous() }}" class="btn-secondary">Batal</a>
             </div>
         </div>

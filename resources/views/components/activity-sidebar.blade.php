@@ -42,13 +42,6 @@
             ],
         ],
         [
-            'kunci' => 'profil',
-            'label' => 'Profil Jasa Saya',
-            'url' => route('dashboard.service-form'),
-            'aktif' => $is('dashboard.service-form', 'dashboard.edit-profile'),
-            'selalu' => true,
-        ],
-        [
             'kunci' => 'postingan',
             'label' => 'Postingan Saya',
             'url' => route('dashboard.posts'),

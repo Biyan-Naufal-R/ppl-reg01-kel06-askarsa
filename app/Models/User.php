@@ -26,6 +26,7 @@ class User extends Authenticatable
         'email',
         'role',
         'aktif',
+        'alasan_nonaktif',
         'domisili',
         'password',
     ];

@@ -54,11 +54,13 @@
                         </td>
                         <td class="p-3">
                             <div class="flex flex-wrap gap-2 text-xs font-semibold">
-                                @if($lamaran->bisaTransisiKe(\App\Models\Lamaran::STATUS_DIPROSES))
-                                    <form method="POST" action="{{ route('lamaran.proses', $lamaran) }}">@csrf<button class="text-sky-700 hover:underline">Proses</button></form>
-                                @endif
-                                @if($lamaran->bisaTransisiKe(\App\Models\Lamaran::STATUS_DITERIMA))
-                                    <form method="POST" action="{{ route('lamaran.terima', $lamaran) }}" onsubmit="return confirm('Terima lamaran ini? Status tidak dapat diubah lagi setelah diterima.');">@csrf<button class="text-emerald-700 hover:underline">Terima</button></form>
+                                @if(! $lamaran->lowongan?->dinonaktifkanOlehAdmin())
+                                    @if($lamaran->bisaTransisiKe(\App\Models\Lamaran::STATUS_DIPROSES))
+                                        <form method="POST" action="{{ route('lamaran.proses', $lamaran) }}">@csrf<button class="text-sky-700 hover:underline">Proses</button></form>
+                                    @endif
+                                    @if($lamaran->bisaTransisiKe(\App\Models\Lamaran::STATUS_DITERIMA))
+                                        <form method="POST" action="{{ route('lamaran.terima', $lamaran) }}" onsubmit="return confirm('Terima lamaran ini? Status tidak dapat diubah lagi setelah diterima.');">@csrf<button class="text-emerald-700 hover:underline">Terima</button></form>
+                                    @endif
                                 @endif
                                 @if($lamaran->bisaTransisiKe(\App\Models\Lamaran::STATUS_DITOLAK))
                                     <form method="POST" action="{{ route('lamaran.tolak', $lamaran) }}" onsubmit="return confirm('Tolak lamaran ini? Status tidak dapat diubah lagi setelah ditolak.');">@csrf<button class="text-rose-700 hover:underline">Tolak</button></form>

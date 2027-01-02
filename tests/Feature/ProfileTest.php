@@ -456,6 +456,32 @@ class ProfileTest extends TestCase
         $this->get(route('services.show', 'darma-nonaktif'))->assertNotFound();
     }
 
+    public function test_halaman_profil_menampilkan_cta_buat_atau_kelola_profil_jasa(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->get(route('dashboard.profile'))
+            ->assertOk()
+            ->assertSee('Buat profil jasa')
+            ->assertSee(route('dashboard.edit-profile').'#jasa-section', false)
+            ->assertDontSee('Kelola profil jasa');
+
+        ProfilJasa::factory()->tidakTersedia()->create([
+            'user_id' => $user->id,
+            'nama_profil' => 'Jasa Ayu',
+            'tarif' => 25000,
+            'kategori' => ['titip-beli'],
+        ]);
+
+        $this->actingAs($user->fresh())
+            ->get(route('dashboard.profile'))
+            ->assertOk()
+            ->assertSee('Kelola profil jasa')
+            ->assertSee(route('dashboard.edit-profile').'#jasa-section', false)
+            ->assertDontSee('Buat profil jasa');
+    }
+
     public function test_halaman_profil_menampilkan_ringkasan_status_jasa(): void
     {
         $user = User::factory()->create();

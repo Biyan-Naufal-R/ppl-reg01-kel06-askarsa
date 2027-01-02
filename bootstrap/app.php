@@ -24,6 +24,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             EnsureAccountActive::class,
         ]);
+
+        $middleware->prependToPriorityList(
+            \Illuminate\Routing\Middleware\ThrottleRequests::class,
+            EnsureUserIsNotAdmin::class,
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

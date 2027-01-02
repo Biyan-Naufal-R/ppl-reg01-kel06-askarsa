@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class AuthenticatedSessionController extends Controller
@@ -17,12 +19,21 @@ class AuthenticatedSessionController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt([...$credentials, 'aktif' => true])) {
+        $user = User::where('email', $credentials['email'])->first();
+
+        if (! $user || ! Hash::check($credentials['password'], $user->password)) {
             throw ValidationException::withMessages([
                 'email' => 'Email atau password tidak sesuai.',
             ]);
         }
 
+        if (! (bool) $user->aktif) {
+            throw ValidationException::withMessages([
+                'email' => $this->pesanAkunNonaktif($user->alasan_nonaktif),
+            ]);
+        }
+
+        Auth::login($user);
         $request->session()->regenerate();
 
         return ($request->user()->isAdmin()
@@ -40,5 +51,16 @@ class AuthenticatedSessionController extends Controller
 
         return redirect()->route('home')
             ->with('status', 'Anda berhasil logout.');
+    }
+
+    public static function pesanAkunNonaktif(?string $alasan): string
+    {
+        $alasan = trim((string) $alasan);
+
+        if ($alasan === '') {
+            return 'Akun Anda telah dinonaktifkan. Hubungi admin untuk informasi lebih lanjut.';
+        }
+
+        return 'Akun Anda telah dinonaktifkan karena melakukan pelanggaran: '.$alasan.'. Hubungi admin untuk informasi lebih lanjut.';
     }
 }

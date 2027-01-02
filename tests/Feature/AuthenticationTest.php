@@ -97,13 +97,17 @@ class AuthenticationTest extends TestCase
             ->getContent();
 
         $dropdown = $this->bagianMenu($html, 'account-menu', '</header>');
+        $mobile = $this->bagianMenu($html, 'mobile-menu', '</header>');
 
         $this->assertStringContainsString('Profil saya', $dropdown);
         $this->assertStringContainsString('Edit profil / akun', $dropdown);
         $this->assertStringNotContainsString('Dashboard Admin', $dropdown);
         $this->assertStringNotContainsString(route('admin.dashboard'), $dropdown);
-        $this->assertStringNotContainsString('id="mobile-menu"', $html);
-        $this->assertStringNotContainsString('data-menu-toggle', $html);
+
+        $this->assertStringContainsString('id="mobile-menu"', $html);
+        $this->assertStringContainsString('data-menu-toggle', $html);
+        $this->assertStringNotContainsString('Dashboard Admin', $mobile);
+        $this->assertStringNotContainsString(route('admin.dashboard'), $mobile);
     }
 
     public function test_authenticated_user_can_log_out(): void

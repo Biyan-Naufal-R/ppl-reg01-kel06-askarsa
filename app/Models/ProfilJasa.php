@@ -67,7 +67,9 @@ class ProfilJasa extends Model
      */
     public function scopeTampilDiKatalog(Builder $query): Builder
     {
-        return $query->where('aktif', true)->where('dinonaktifkan_admin', false);
+        return $query->where('aktif', true)
+            ->where('dinonaktifkan_admin', false)
+            ->whereHas('user', fn (Builder $user) => $user->where('aktif', true));
     }
 
     /** Profil yang sedang menerima pesanan (dipakai pada sorotan beranda). */

@@ -7,6 +7,7 @@ use App\Models\Laporan;
 use App\Models\Lowongan;
 use App\Models\ModerasiLog;
 use App\Models\ProfilJasa;
+use App\Notifications\KontenDinonaktifkan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -40,6 +41,8 @@ class AdminModerasiController extends Controller
                 'laporan_id' => $laporan->id,
             ]);
         });
+
+        $objek->user?->notify(new KontenDinonaktifkan($objek, $data['alasan']));
 
         return back()->with('status', 'Konten berhasil dinonaktifkan dan tindakan telah dicatat.');
     }

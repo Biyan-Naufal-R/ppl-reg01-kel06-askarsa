@@ -41,9 +41,9 @@ Route::middleware('auth')->group(function(){
     Route::post('/lamaran/{lamaran}/tolak',[LamaranController::class,'tolak'])->name('lamaran.tolak');
 });
 Route::middleware('auth')->prefix('laporan')->name('laporan.')->group(function(){
-    Route::get('/profil-jasa/{profilJasa}',[LaporanController::class,'createProfilJasa'])->name('create.profil-jasa');
-    Route::get('/lowongan/{lowongan}',[LaporanController::class,'createLowongan'])->name('create.lowongan');
-    Route::post('/',[LaporanController::class,'store'])->middleware('throttle:5,1')->name('store');
+    Route::get('/profil-jasa/{profilJasa}',[LaporanController::class,'createProfilJasa'])->middleware('non_admin')->name('create.profil-jasa');
+    Route::get('/lowongan/{lowongan}',[LaporanController::class,'createLowongan'])->middleware('non_admin')->name('create.lowongan');
+    Route::post('/',[LaporanController::class,'store'])->middleware(['non_admin','throttle:5,1'])->name('store');
     Route::get('/{laporan}',[LaporanController::class,'show'])->name('show');
     Route::post('/{laporan}/status',[LaporanController::class,'updateStatus'])->name('status');
     Route::get('/{laporan}/bukti',[LaporanController::class,'unduhBukti'])->name('bukti');

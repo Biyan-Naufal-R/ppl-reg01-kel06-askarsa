@@ -37,7 +37,7 @@ class PesananController extends Controller
         if ($pemesan->punyaJasaAktif()) {
             return redirect()->route('services.show', $slug)->withErrors(['jasa' => 'Nonaktifkan profil jasa Anda terlebih dahulu untuk memesan jasa orang lain.']);
         }
-        abort_unless($profil && ! $profil->dinonaktifkanOlehAdmin() && $profil->aktif && $profil->tersedia, 404, 'Profil jasa ini tidak tersedia.');
+        abort_unless($profil && $penyedia->aktif && ! $profil->dinonaktifkanOlehAdmin() && $profil->aktif && $profil->tersedia, 404, 'Profil jasa ini tidak tersedia.');
 
         $kategori = collect($profil->kategori ?? [])->values()->all();
         $kategoriDipilih = old('kategori', count($kategori) === 1 ? $kategori : []);
@@ -91,7 +91,7 @@ class PesananController extends Controller
             return back()->withErrors(['jasa' => 'Tidak bisa memesan jasa milik sendiri.'])->withInput();
         }
 
-        abort_unless($profil && ! $profil->dinonaktifkanOlehAdmin() && $profil->aktif && $profil->tersedia, 404, 'Profil jasa ini tidak tersedia.');
+        abort_unless($profil && $penyedia->aktif && ! $profil->dinonaktifkanOlehAdmin() && $profil->aktif && $profil->tersedia, 404, 'Profil jasa ini tidak tersedia.');
 
         if ($pemesan->punyaJasaAktif()) {
             return back()->withErrors(['jasa' => 'Nonaktifkan profil jasa Anda terlebih dahulu untuk memesan jasa orang lain.'])->withInput();
@@ -168,8 +168,9 @@ class PesananController extends Controller
     {
         $this->authorize('view', $pesanan);
 
-        $pesanan->load(['pelanggan', 'penyedia']);
+        $pesanan->load(['pelanggan', 'penyedia.profilJasa']);
         $userId = (int) $request->user()->id;
+        $profilPenyedia = $pesanan->penyedia->profilJasa;
 
         // Membuka detail menandai notifikasi terkait sebagai sudah dibaca (1 query, hanya milik user login).
         $request->user()
@@ -182,7 +183,9 @@ class PesananController extends Controller
             'bisaSelesaikan' => (int) $pesanan->penyedia_id === $userId
                 && $pesanan->bisaDiselesaikan(),
             'bisaTerima' => (int) $pesanan->penyedia_id === $userId
-                && $pesanan->bisaDiterima(),
+                && $pesanan->bisaDiterima()
+                && $profilPenyedia
+                && ! $profilPenyedia->dinonaktifkanOlehAdmin(),
             'bisaTolak' => (int) $pesanan->penyedia_id === $userId
                 && $pesanan->bisaDitolak(),
             'bisaBatalkan' => (int) $pesanan->pelanggan_id === $userId
@@ -208,6 +211,12 @@ class PesananController extends Controller
             // Kunci baris profil agar dua transaksi tidak sama-sama membaca
             // "tersedia" sebelum salah satu menulisnya menjadi false.
             $profil = $penyedia->profilJasa()->lockForUpdate()->first();
+
+            if ($profil && $profil->dinonaktifkanOlehAdmin()) {
+                throw ValidationException::withMessages([
+                    'jasa' => 'Profil jasa Anda telah dinonaktifkan oleh administrator sehingga pesanan tidak dapat diterima.',
+                ]);
+            }
 
             if (! $profil || ! $profil->aktif) {
                 throw ValidationException::withMessages([

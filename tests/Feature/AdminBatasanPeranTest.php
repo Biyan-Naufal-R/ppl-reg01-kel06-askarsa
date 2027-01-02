@@ -130,6 +130,8 @@ class AdminBatasanPeranTest extends TestCase
         $this->actingAs($admin)->get(route('dashboard.profile'))
             ->assertOk()
             ->assertDontSee('Profil jasa saya')
+            ->assertDontSee('Buat profil jasa')
+            ->assertDontSee('Kelola profil jasa')
             ->assertDontSee('Jasa Admin Lama');
 
         $this->actingAs($admin)->get(route('dashboard.edit-profile'))
