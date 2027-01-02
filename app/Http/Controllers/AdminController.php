@@ -7,15 +7,20 @@ use App\Http\Requests\StoreMasterWilayahRequest;
 use App\Http\Requests\UpdateMasterKategoriRequest;
 use App\Http\Requests\UpdateMasterWilayahRequest;
 use App\Http\Requests\UpdateStatusAkunRequest;
+use App\Models\AkunStatusLog;
 use App\Models\Laporan;
 use App\Models\Lowongan;
 use App\Models\MasterKategori;
 use App\Models\MasterWilayah;
 use App\Models\ModerasiLog;
+use App\Models\Pesanan;
 use App\Models\ProfilJasa;
 use App\Models\User;
+use App\Notifications\AkunDiaktifkanKembali;
+use App\Notifications\AkunTerkaitDinonaktifkan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class AdminController extends Controller
@@ -123,12 +128,86 @@ class AdminController extends Controller
     {
         $this->authorize('toggleAktif', $user);
 
-        $status = (bool) $request->validated()['aktif'];
-        $user->forceFill(['aktif' => $status])->save();
+        $data = $request->validated();
+        $status = (bool) $data['aktif'];
+
+        $alasanLog = $status
+            ? trim((string) $data['alasan'])
+            : $this->alasanNonaktifLog($data);
+        $alasanTersimpan = $status
+            ? $alasanLog
+            : $this->alasanNonaktifPesan($data);
+
+        DB::transaction(function () use ($user, $request, $status, $alasanLog, $alasanTersimpan): void {
+            $user->forceFill([
+                'aktif' => $status,
+                'alasan_nonaktif' => $status ? null : $alasanTersimpan,
+            ])->save();
+
+            AkunStatusLog::create([
+                'user_id' => $user->id,
+                'admin_id' => $request->user()->id,
+                'status_aktif' => $status,
+                'alasan' => $alasanLog,
+            ]);
+
+            if ($status) {
+                $user->notify(new AkunDiaktifkanKembali($alasanTersimpan));
+            } else {
+                $this->kirimNotifikasiPihakTerkaitPesanan($user);
+            }
+        });
 
         return back()->with('status', $status
             ? 'Akun '.$user->name.' berhasil diaktifkan.'
             : 'Akun '.$user->name.' berhasil dinonaktifkan.');
+    }
+
+    /** Pesan untuk user: untuk "Lainnya" gunakan keterangannya saja. */
+    private function alasanNonaktifPesan(array $data): string
+    {
+        if (($data['alasan'] ?? '') === 'Lainnya') {
+            return trim((string) ($data['keterangan'] ?? ''));
+        }
+
+        return trim((string) ($data['alasan'] ?? ''));
+    }
+
+    /** Pesan untuk log: tetap mencatat kategori dropdown beserta keterangannya. */
+    private function alasanNonaktifLog(array $data): string
+    {
+        if (($data['alasan'] ?? '') === 'Lainnya') {
+            return 'Lainnya: '.trim((string) ($data['keterangan'] ?? ''));
+        }
+
+        return trim((string) ($data['alasan'] ?? ''));
+    }
+
+    private function kirimNotifikasiPihakTerkaitPesanan(User $user): void
+    {
+        $pesananAktif = Pesanan::query()
+            ->where(function ($query) use ($user) {
+                $query->where('penyedia_id', $user->id)
+                    ->orWhere('pelanggan_id', $user->id);
+            })
+            ->whereIn('status', [Pesanan::STATUS_MENUNGGU, Pesanan::STATUS_DIPROSES])
+            ->with(['pelanggan', 'penyedia'])
+            ->get();
+
+        foreach ($pesananAktif as $pesanan) {
+            $sebagaiPenyedia = (int) $pesanan->penyedia_id === (int) $user->id;
+            $penerima = $sebagaiPenyedia ? $pesanan->pelanggan : $pesanan->penyedia;
+
+            if (! $penerima) {
+                continue;
+            }
+
+            $pesan = $sebagaiPenyedia
+                ? 'Akun penyedia '.$user->name.' telah dinonaktifkan oleh administrator. Pesanan '.$pesanan->judul.' tetap tersimpan dan Anda tetap dapat membatalkan pesanan sesuai aturan pembatalan.'
+                : 'Akun pemesan '.$user->name.' telah dinonaktifkan oleh administrator. Pesanan '.$pesanan->judul.' tetap tersimpan dan tidak diubah statusnya secara otomatis.';
+
+            $penerima->notify(new AkunTerkaitDinonaktifkan($pesanan, $pesan));
+        }
     }
 
     /** PBI-048: master data kategori & wilayah (tanpa penghapusan permanen). */

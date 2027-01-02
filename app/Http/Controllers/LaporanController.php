@@ -37,12 +37,16 @@ class LaporanController extends Controller
             return back()->withErrors(['objek' => 'Tidak bisa melapor objek milik sendiri.']);
         }
 
+        $sudahDilaporkan = $this->sudahDilaporkan($request->user(), $objek);
+
         return view('laporan.create', [
             'jenisObjek' => $jenis,
             'objek' => $objek,
             'labelObjek' => $jenis === 'profil_jasa' ? $objek->nama_profil : $objek->judul,
             'labelJenis' => config('laporan.jenis_objek.'.$jenis),
             'kategoriList' => config('laporan.kategori'),
+            'sudahDilaporkan' => $sudahDilaporkan,
+            'pesanDuplikat' => $sudahDilaporkan ? $this->pesanDuplikat($objek) : null,
         ]);
     }
 
@@ -59,15 +63,9 @@ class LaporanController extends Controller
             ]);
         }
 
-        $sudahAda = Laporan::where('pelapor_id', $request->user()->id)
-            ->where('objek_type', $objek->getMorphClass())
-            ->where('objek_id', $objek->id)
-            ->where('status', '!=', Laporan::STATUS_SELESAI)
-            ->exists();
-
-        if ($sudahAda) {
+        if ($this->sudahDilaporkan($request->user(), $objek)) {
             throw ValidationException::withMessages([
-                'laporan' => 'Laporan untuk objek ini masih menunggu pemeriksaan.',
+                'laporan' => $this->pesanDuplikat($objek),
             ]);
         }
 
@@ -167,5 +165,25 @@ class LaporanController extends Controller
     private function objekMilikUser(ProfilJasa|Lowongan $objek, User $user): bool
     {
         return (int) $objek->user_id === (int) $user->id;
+    }
+
+    private function sudahDilaporkan(User $user, ProfilJasa|Lowongan $objek): bool
+    {
+        return Laporan::where('pelapor_id', $user->id)
+            ->where('objek_type', $objek->getMorphClass())
+            ->where('objek_id', $objek->id)
+            ->where('status', '!=', Laporan::STATUS_SELESAI)
+            ->exists();
+    }
+
+    private function pesanDuplikat(ProfilJasa|Lowongan $objek): string
+    {
+        $jenis = match (true) {
+            $objek instanceof ProfilJasa => 'profil jasa Minta Tolong',
+            $objek instanceof Lowongan => 'lowongan '.strtolower((string) ($objek->kategori ?? 'pekerjaan')),
+            default => 'objek',
+        };
+
+        return "Anda sudah melaporkan {$jenis} ini. Laporan sedang diproses, mohon tunggu tindak lanjutnya.";
     }
 }

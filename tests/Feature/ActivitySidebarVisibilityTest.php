@@ -22,10 +22,10 @@ class ActivitySidebarVisibilityTest extends TestCase
         $response = $this->actingAs($user)->get(route('dashboard.profile'))->assertOk();
 
         $response->assertSee('Kelola Aktivitas')
-            ->assertSee('Profil Jasa Saya')
             ->assertSee('Postingan Saya')
             ->assertSee('Laporan Saya')
             ->assertSee('Notifikasi')
+            ->assertDontSee('Profil Jasa Saya')
             ->assertDontSee('Riwayat Lamaran')
             ->assertDontSee(route('dashboard.applications'), false)
             ->assertDontSee('Pesanan Jasa')

@@ -298,6 +298,7 @@ class NotifikasiPenerimaTeksTest extends TestCase
     public function test_paginasi_pelamar_masuk_membawa_filter_dan_pencarian(): void
     {
         Storage::fake('local');
+        $this->freezeTime();
         $pemilik = User::factory()->create();
         $lowongan = $this->lowongan($pemilik);
 
@@ -322,6 +323,33 @@ class NotifikasiPenerimaTeksTest extends TestCase
             ->assertSee('Pelamar 11')
             ->assertSee('Pelamar 12')
             ->assertDontSee('Pelamar 01');
+    }
+
+    public function test_urutan_kedua_id_membuat_pelamar_masuk_konsisten_saat_created_at_sama(): void
+    {
+        Storage::fake('local');
+        $pemilik = User::factory()->create();
+        $lowongan = $this->lowongan($pemilik);
+        $waktuAwal = now()->subHour()->startOfSecond();
+
+        $lama1 = $this->lamaran(User::factory()->create(), $lowongan);
+        $lama2 = $this->lamaran(User::factory()->create(), $lowongan);
+        $lama3 = $this->lamaran(User::factory()->create(), $lowongan);
+        foreach ([$lama1, $lama2, $lama3] as $lamaran) {
+            $lamaran->forceFill(['created_at' => $waktuAwal, 'updated_at' => $waktuAwal])->saveQuietly();
+        }
+
+        $baru = $this->lamaran(User::factory()->create(), $lowongan);
+        $baru->forceFill(['created_at' => $waktuAwal->copy()->addMinute(), 'updated_at' => now()])->saveQuietly();
+
+        $ids = $this->actingAs($pemilik)
+            ->get(route('dashboard.candidates'))
+            ->assertOk()
+            ->viewData('lamarans')
+            ->pluck('id')
+            ->all();
+
+        $this->assertSame([$baru->id, $lama1->id, $lama2->id, $lama3->id], $ids);
     }
 
     public function test_badge_notifikasi_menampilkan_jumlah_belum_dibaca_dan_maksimal_lima_terbaru(): void

@@ -40,7 +40,7 @@ class AdminHalamanKontenTest extends TestCase
             'admin.users' => [
                 'Admin / Akun',
                 'Kelola Akun',
-                ['Cari nama atau email...', 'Nama & Email', 'Role', 'Status', 'Tindakan'],
+                ['Nama & Email', 'Role', 'Status', 'Tindakan', 'Cari nama atau email...'],
             ],
             'admin.master' => [
                 'Admin / Referensi',
@@ -56,6 +56,7 @@ class AdminHalamanKontenTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin', 'aktif' => true]);
         $laporan = Laporan::factory()->create();
         ProfilJasa::factory()->create(['dinonaktifkan_admin' => true]);
+        User::factory()->create(['aktif' => false, 'alasan_nonaktif' => 'Spam']);
 
         foreach ($this->halamanAdmin() as $namaRoute => [$breadcrumb, $judul, $isi]) {
             $url = $namaRoute === 'admin.report-detail'

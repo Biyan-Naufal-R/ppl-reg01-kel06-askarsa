@@ -115,10 +115,22 @@ class AdminAksesDanMasterTest extends TestCase
         $target = User::factory()->create(['name' => 'Warga Biasa', 'aktif' => true]);
 
         $this->actingAs($admin)
-            ->post(route('admin.users.status', $target), ['aktif' => 0])
+            ->post(route('admin.users.status', $target), [
+                'aktif' => 0,
+                'alasan' => 'Spam',
+                'konfirmasi' => '1',
+            ])
             ->assertRedirect();
 
-        $this->assertFalse($target->fresh()->aktif);
+        $target->refresh();
+        $this->assertFalse($target->aktif);
+        $this->assertSame('Spam', $target->alasan_nonaktif);
+        $this->assertDatabaseHas('akun_status_logs', [
+            'user_id' => $target->id,
+            'admin_id' => $admin->id,
+            'status_aktif' => false,
+            'alasan' => 'Spam',
+        ]);
 
         // Akun nonaktif tidak bisa login.
         $this->post(route('login.store'), [
@@ -133,10 +145,22 @@ class AdminAksesDanMasterTest extends TestCase
         $this->assertGuest();
 
         $this->actingAs($admin)
-            ->post(route('admin.users.status', $target), ['aktif' => 1])
+            ->post(route('admin.users.status', $target), [
+                'aktif' => 1,
+                'alasan' => 'Akun dipulihkan setelah verifikasi manual.',
+                'konfirmasi' => '1',
+            ])
             ->assertRedirect();
 
-        $this->assertTrue($target->fresh()->aktif);
+        $target->refresh();
+        $this->assertTrue($target->aktif);
+        $this->assertNull($target->alasan_nonaktif);
+        $this->assertDatabaseHas('akun_status_logs', [
+            'user_id' => $target->id,
+            'admin_id' => $admin->id,
+            'status_aktif' => true,
+            'alasan' => 'Akun dipulihkan setelah verifikasi manual.',
+        ]);
         $this->post(route('login.store'), [
             'email' => $target->email,
             'password' => 'password',
@@ -148,10 +172,98 @@ class AdminAksesDanMasterTest extends TestCase
         $admin = $this->admin();
 
         $this->actingAs($admin)
-            ->post(route('admin.users.status', $admin), ['aktif' => 0])
+            ->post(route('admin.users.status', $admin), [
+                'aktif' => 0,
+                'alasan' => 'Spam',
+                'konfirmasi' => '1',
+            ])
             ->assertForbidden();
 
         $this->assertTrue($admin->fresh()->aktif);
+    }
+
+    public function test_validasi_status_akun_menolak_input_tidak_lengkap(): void
+    {
+        $admin = $this->admin();
+        $target = User::factory()->create(['aktif' => true]);
+
+        // Nonaktif tanpa alasan.
+        $response = $this->actingAs($admin)
+            ->from(route('admin.users'))
+            ->post(route('admin.users.status', $target), [
+                'aktif' => 0,
+                'konfirmasi' => '1',
+                'target_user_id' => $target->id,
+            ]);
+        $response->assertRedirect(route('admin.users'))
+            ->assertSessionHasErrors('alasan');
+        $this->assertTrue($target->fresh()->aktif);
+        $this->actingAs($admin)
+            ->get(route('admin.users'))
+            ->assertOk()
+            ->assertSee('Alasan wajib diisi.')
+            ->assertSee('id="modal-status-akun-'.$target->id.'"', false)
+            ->assertDontSee('id="modal-status-akun-'.$target->id.'" class="hidden', false)
+            ->assertSee('name="target_user_id" value="'.$target->id.'"', false);
+
+        // "Lainnya" tanpa keterangan.
+        $this->actingAs($admin)
+            ->from(route('admin.users'))
+            ->post(route('admin.users.status', $target), [
+                'aktif' => 0,
+                'alasan' => 'Lainnya',
+                'konfirmasi' => '1',
+                'target_user_id' => $target->id,
+            ])
+            ->assertRedirect(route('admin.users'))
+            ->assertSessionHasErrors('keterangan');
+        $this->assertTrue($target->fresh()->aktif);
+        $this->actingAs($admin)
+            ->get(route('admin.users'))
+            ->assertOk()
+            ->assertSee('Keterangan wajib diisi jika memilih Lainnya.')
+            ->assertSee('id="modal-status-akun-'.$target->id.'"', false)
+            ->assertDontSee('id="modal-status-akun-'.$target->id.'" class="hidden', false);
+
+        // Aktifkan kembali dengan alasan terlalu pendek.
+        $target->forceFill(['aktif' => false, 'alasan_nonaktif' => 'Spam'])->save();
+        $this->actingAs($admin)
+            ->from(route('admin.users'))
+            ->post(route('admin.users.status', $target), [
+                'aktif' => 1,
+                'alasan' => 'pendek',
+                'konfirmasi' => '1',
+                'target_user_id' => $target->id,
+            ])
+            ->assertRedirect(route('admin.users'))
+            ->assertSessionHasErrors('alasan');
+        $this->assertFalse($target->fresh()->aktif);
+        $this->actingAs($admin)
+            ->get(route('admin.users'))
+            ->assertOk()
+            ->assertSee('Alasan pengaktifan minimal 10 karakter.')
+            ->assertSee('id="modal-status-akun-'.$target->id.'"', false)
+            ->assertDontSee('id="modal-status-akun-'.$target->id.'" class="hidden', false);
+
+        // Tanpa konfirmasi.
+        $this->actingAs($admin)
+            ->from(route('admin.users'))
+            ->post(route('admin.users.status', $target), [
+                'aktif' => 1,
+                'alasan' => 'Akun dipulihkan setelah verifikasi manual.',
+                'target_user_id' => $target->id,
+            ])
+            ->assertRedirect(route('admin.users'))
+            ->assertSessionHasErrors('konfirmasi');
+        $this->assertFalse($target->fresh()->aktif);
+        $this->actingAs($admin)
+            ->get(route('admin.users'))
+            ->assertOk()
+            ->assertSee('Konfirmasi tindakan wajib dicentang.')
+            ->assertSee('id="modal-status-akun-'.$target->id.'"', false)
+            ->assertDontSee('id="modal-status-akun-'.$target->id.'" class="hidden', false);
+
+        $this->assertDatabaseCount('akun_status_logs', 0);
     }
 
     public function test_admin_bisa_menambah_mengubah_dan_menonaktifkan_kategori_tanpa_hapus_permanen(): void

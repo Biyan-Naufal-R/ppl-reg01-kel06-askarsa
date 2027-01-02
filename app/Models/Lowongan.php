@@ -96,7 +96,8 @@ class Lowongan extends Model
     {
         return $query->where('status', self::STATUS_AKTIF)
             ->where('dinonaktifkan_admin', false)
-            ->whereDate('batas_lamaran', '>=', self::hariIni()->toDateString());
+            ->whereDate('batas_lamaran', '>=', self::hariIni()->toDateString())
+            ->whereHas('user', fn (Builder $user) => $user->where('aktif', true));
     }
 
     /** Alias kompatibilitas untuk katalog publik. */

@@ -417,6 +417,7 @@ class PageController extends Controller
     public function job($slug){
         $lowongan = Lowongan::with('user')->where('slug', $slug)->first();
         abort_if($lowongan?->dinonaktifkanOlehAdmin(), 404);
+        abort_if($lowongan && $lowongan->user && ! $lowongan->user->aktif, 404);
 
         $job = ($lowongan && in_array($lowongan->status, [Lowongan::STATUS_AKTIF, Lowongan::STATUS_DITUTUP], true))
             ? $lowongan->dataKartu()

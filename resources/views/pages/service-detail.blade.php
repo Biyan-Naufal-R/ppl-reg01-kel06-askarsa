@@ -43,7 +43,7 @@
                 <a href="{{ route('login') }}" class="btn-secondary mt-3 w-full">Laporkan Profil</a>
             @else
                 @if (auth()->user()->isAdmin())
-                    <p class="mt-6 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">Akun administrator tidak dapat memesan jasa.</p>
+                    <p class="mt-6 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">Mode pemantauan admin: Anda sedang melihat tampilan publik profil ini.</p>
                 @elseif ($penyedia && (int) $penyedia->id === (int) auth()->id())
                     <p class="mt-6 rounded-lg bg-askarsa-mint p-3 text-sm text-askarsa-ink">Ini jasa milik Anda sendiri.</p>
                     <button class="btn-primary mt-3 w-full opacity-50" type="button" disabled>Pesan Jasa</button>
@@ -62,7 +62,7 @@
                     <a href="{{ route('pesanan.create', $service['slug']) }}" class="btn-primary mt-4 w-full">Pesan Jasa</a>
                 @endif
 
-                @if ($penyedia?->profilJasa && (int) $penyedia->profilJasa->user_id !== (int) auth()->id())
+                @if (! auth()->user()->isAdmin() && $penyedia?->profilJasa && (int) $penyedia->profilJasa->user_id !== (int) auth()->id())
                     <a href="{{ route('laporan.create.profil-jasa', $penyedia->profilJasa) }}" class="btn-secondary mt-3 w-full">Laporkan Profil</a>
                 @endif
             @endguest

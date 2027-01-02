@@ -152,7 +152,7 @@ class LaporanTest extends TestCase
     public function test_tidak_bisa_melapor_objek_yang_sama_dua_kali_selama_belum_selesai(): void
     {
         $pelapor = User::factory()->create();
-        $lowongan = Lowongan::factory()->create();
+        $lowongan = Lowongan::factory()->create(['kategori' => 'Freelance']);
         $data = [
             'jenis_objek' => 'lowongan',
             'objek_id' => $lowongan->id,
@@ -169,7 +169,36 @@ class LaporanTest extends TestCase
             ->post(route('laporan.store'), $data)
             ->assertSessionHasErrors('laporan');
 
+        $this->actingAs($pelapor)
+            ->get(route('laporan.create.lowongan', $lowongan))
+            ->assertOk()
+            ->assertSee('Anda sudah melaporkan lowongan freelance ini. Laporan sedang diproses, mohon tunggu tindak lanjutnya.')
+            ->assertSee('Lihat laporan saya')
+            ->assertSee(route('dashboard.reports'), false)
+            ->assertSee('disabled', false);
+
         $this->assertDatabaseCount('laporans', 1);
+    }
+
+    public function test_form_laporan_profil_jasa_menampilkan_pesan_ganda_dan_menonaktifkan_kirim(): void
+    {
+        $pelapor = User::factory()->create();
+        $profil = ProfilJasa::factory()->create();
+
+        Laporan::factory()->create([
+            'pelapor_id' => $pelapor->id,
+            'objek_type' => 'profil_jasa',
+            'objek_id' => $profil->id,
+            'status' => Laporan::STATUS_MENUNGGU,
+        ]);
+
+        $this->actingAs($pelapor)
+            ->get(route('laporan.create.profil-jasa', $profil))
+            ->assertOk()
+            ->assertSee('Anda sudah melaporkan profil jasa Minta Tolong ini. Laporan sedang diproses, mohon tunggu tindak lanjutnya.')
+            ->assertSee('Lihat laporan saya')
+            ->assertSee(route('dashboard.reports'), false)
+            ->assertSee('disabled', false);
     }
 
     public function test_laporan_saya_hanya_menampilkan_laporan_milik_sendiri(): void
